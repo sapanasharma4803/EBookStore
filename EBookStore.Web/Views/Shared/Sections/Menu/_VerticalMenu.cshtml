@@ -1,0 +1,180 @@
+@{
+  TempData.Keep();
+
+    string? currentPage = ViewContext.HttpContext.Request.Path.ToString().ToLower();
+}
+
+<!-- Menu -->
+@* ! Do this simple *@
+<aside id="layout-menu" class="layout-menu menu-vertical menu bg-menu-theme">
+
+  @* ! Hide app brand if navbar-full *@
+  <div
+    class='app-brand demo @((@ViewData["navbarFull"] != null && Convert.ToBoolean(@ViewData["navbarFull"])) ? "d-xl-none" : "")'>
+    <a asp-controller="Dashboards" asp-action="Index" class="app-brand-link">
+      <span class="app-brand-logo demo">
+       @*  @await Html.PartialAsync("../_Partials/_Macros") *@
+                <img src="~/img/media/web/pay-loop-logo2.png" class="adminlogo" alt="payloop"/>
+      </span>
+ @*      <span class="app-brand-text demo menu-text fw-bold ms-2">@TempData.Peek("appName")</span> *@
+    </a>
+
+    <a href="javascript:void(0);" class="layout-menu-toggle menu-link text-large ms-auto d-block d-xl-none">
+      <i class="bx bx-chevron-left bx-sm d-flex align-items-center justify-content-center"></i>
+    </a>
+  </div>
+
+  <div class="menu-inner-shadow"></div>
+
+  @* ! Full version menu-items *@
+  <ul class="menu-inner py-1">
+    <!-- Dashboards -->
+        <li class='menu-item active'>
+      <a href="javascript:void(0);" class="menu-link ">
+        <i class="menu-icon tf-icons bx bx-home-smile"></i>
+        <div class="text-truncate" data-i18n="Dashboards">Dashboards</div>
+      </a>
+     
+    </li>
+
+    <!-- Layouts -->
+        <li class='menu-item '>
+      <a href="javascript:void(0);" class="menu-link menu-toggle">
+        <i class="menu-icon tf-icons bx bx-layout"></i>
+        <div>Settings</div>
+      </a>
+
+      <ul class="menu-sub">
+
+                <li class='menu-item '>
+                    <a href="/admin/cashBackSettings" class="menu-link">
+            <div>Cashback Settings</div>
+          </a>
+        </li>
+                <li class='menu-item '>
+                    <a href="/admin/redeemSettings" class="menu-link">
+                        <div>Points Conversion</div>
+          </a>
+        </li>
+                <li class='menu-item '>
+
+                    <a href="/admin/commisionSettings" class="menu-link">
+            <div>Commision Settings</div>
+          </a>
+        </li>
+      </ul>
+    </li>
+
+    <!-- Front Pages -->
+        <li class='menu-item '>
+      <a href="javascript:void(0);" class="menu-link menu-toggle">
+        <i class="menu-icon tf-icons bx bx-store"></i>
+        <div>Content</div>
+      </a>
+      <ul class="menu-sub">
+                <li class="menu-item">
+                    <a href="/admin/Pages" class="menu-link" >
+            <div>Static Pages</div>
+          </a>
+        </li>
+                <li class='menu-item@(currentPage == "/admin/sociallinks" ? " active" : "") '>
+                    <a href="/admin/sociallinks" class="menu-link" >
+            <div>Social Links</div>
+          </a>
+        </li>
+        
+      </ul>
+    </li>
+    <!-- Apps & Pages -->
+    <li class="menu-header small text-uppercase">
+            <span class="menu-header-text">Vendor & Outlet</span>
+    </li>
+    <!-- Apps -->
+        <li class='menu-item@(currentPage == "/admin/vendor" ? " active" : "")  '>
+      <a href="/html/vertical-menu-template/app-email.html" target="_blank" class="menu-link">
+        <i class="menu-icon tf-icons bx bx-envelope"></i>
+                <div>Reward Hub</div>
+      </a>
+    </li>
+        <li class='menu-item@(currentPage == "/admin/customer" ? " active" : "") '>
+      <a href="/html/vertical-menu-template/app-chat.html" target="_blank" class="menu-link">
+       
+                <i class='menu-icon tf-icons bx bx-group'></i>
+                <div>LoopStars</div>
+      </a>
+    </li>
+        <li class='menu-item@(currentPage == "/admin/transaction" ? " active" : "") '>
+            <a href="/html/vertical-menu-template/app-chat.html" target="_blank" class="menu-link">
+               
+                <i class='menu-icon tf-icons bx bx-box'></i>
+                <div>Transactions</div>
+            </a>
+        </li>
+  
+    <!-- Components -->
+    <li class="menu-header small text-uppercase"><span class="menu-header-text">Reports</span></li>
+    
+    <!-- User interface -->
+    <li class='menu-item@(currentPage.StartsWith("/Ui") ? " active open" : "")'>
+      <a href="javascript:void(0)" class="menu-link menu-toggle">
+        <i class="menu-icon tf-icons bx bx-box"></i>
+        <div>Reports</div>
+      </a>
+      <ul class="menu-sub">
+        <li class='menu-item@(currentPage == "/Ui/Accordion" ? " active" : "")'>
+          <a asp-controller="Ui" asp-action="Accordion" class="menu-link">
+            <div>Vendor Report</div>
+          </a>
+        </li>
+        <li class='menu-item@(currentPage == "/Ui/Alerts" ? " active" : "")'>
+          <a asp-controller="Ui" asp-action="Alerts" class="menu-link">
+                        <div>Customer Report</div>
+          </a>
+        </li>
+      </ul>
+    </li>
+
+   
+
+    <!-- Forms & Tables -->
+    <li class="menu-header small text-uppercase"><span class="menu-header-text">System Settings</span></li>
+    <!-- Forms -->
+        <li class='menu-item@(currentPage.StartsWith("/WebsiteSettings/Update") ? " active open" : "") '>
+      <a href="javascript:void(0);" class="menu-link menu-toggle">
+        <i class="menu-icon tf-icons bx bx-detail"></i>
+                <div>System Settings</div>
+      </a>
+      <ul class="menu-sub">
+                <li class='menu-item@(currentPage == "/WebsiteSettings/Update" ? " active" : "")'>
+                    <a asp-controller="Forms" asp-action="BasicInputs" class="menu-link">
+                        <div>Website Settings</div>
+                    </a>
+                </li>
+        <li class='menu-item@(currentPage == "/Forms/BasicInputs" ? " active" : "")'>
+          <a asp-controller="Forms" asp-action="BasicInputs" class="menu-link">
+            <div>User's</div>
+          </a>
+        </li>
+        <li class='menu-item@(currentPage == "/Forms/InputGroups" ? " active" : "")'>
+          <a asp-controller="Forms" asp-action="InputGroups" class="menu-link">
+            <div>Role</div>
+          </a>
+        </li>
+                <li class='menu-item@(currentPage == "/Forms/InputGroups" ? " active" : "")'>
+                    <a asp-controller="Forms" asp-action="InputGroups" class="menu-link">
+                        <div>Template's</div>
+                    </a>
+                </li>
+                <li class='menu-item@(currentPage == "/Forms/InputGroups" ? " active" : "")'>
+                    <a asp-controller="Forms" asp-action="InputGroups" class="menu-link">
+                        <div>System Log</div>
+                    </a>
+                </li>
+      </ul>
+    </li>
+   
+
+  </ul>
+
+</aside>
+<!-- / Menu -->

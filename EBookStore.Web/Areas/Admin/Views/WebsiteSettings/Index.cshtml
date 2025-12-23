@@ -1,0 +1,141 @@
+﻿@using EBookStore.Web.Models
+@model WebsiteSettings
+
+@{
+    ViewData["Title"] = "Update Website Settings";
+}
+<form onsubmit="return false" method="post">
+    <div class="col-xxl">
+        <div class="card mb-6">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <h5 class="mb-0">Website Settings</h5>
+            </div>
+            <div class="card-body">
+
+                <div class="row mb-6">
+                    <label class="col-sm-2 col-form-label" for="basic-icon-default-company">Business Name</label>
+                    <div class="col-sm-10">
+                        <div class="input-group input-group-merge">
+                            <span id="basic-icon-default-company2" class="input-group-text"><i class="bx bx-buildings"></i></span>
+                            <input type="text" id="basic-icon-default-company" asp-for="BusinessName" class="form-control " aria-label="" aria-describedby="basic-icon-default-company2" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mb-6">
+                    <label class="col-sm-2 col-form-label" for="basic-icon-default-company">Website Name</label>
+                    <div class="col-sm-10">
+                        <div class="input-group input-group-merge">
+                            <span id="basic-icon-default-company2" class="input-group-text"><i class="bx bx-buildings"></i></span>
+                            <input type="text" id="basic-icon-default-company" asp-for="StoreName" class="form-control " aria-label="" aria-describedby="basic-icon-default-company2" />
+
+                        </div>
+                    </div>
+                </div>
+
+
+                <div class="row mb-6">
+                    <label class="col-sm-2 col-form-label" for="basic-icon-default-company">Logo</label>
+                    <div class="col-sm-10">
+                        <div class="input-group input-group-merge">
+                            <input asp-for="Logo" type="file" class="form-control">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mb-6">
+                    <label class="col-sm-2 col-form-label" for="basic-icon-default-company">Favicon Icon</label>
+                    <div class="col-sm-10">
+                        <div class="input-group input-group-merge">
+                            <input asp-for="Favicon" type="file" class="form-control">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group" style="display:none">
+                    <label for="RegistrationNumber">Registration Number</label>
+                    <input asp-for="RegistrationNumber" type="hidden" class="form-control" />
+                </div>
+
+
+
+
+                <div class="row mb-6">
+                    <label class="col-sm-2 col-form-label" for="basic-icon-default-email">General Email</label>
+                    <div class="col-sm-10">
+                        <div class="input-group input-group-merge">
+                            <span class="input-group-text"><i class="bx bx-envelope"></i></span>
+                            <input type="text" id="basic-icon-default-email" asp-for="GeneralEmail" class="form-control" placeholder="" aria-label="" aria-describedby="basic-icon-default-email2" />
+                            <span id="basic-icon-default-email2" class="input-group-text">&#64;example.com</span>
+                        </div>
+                    </div>
+                </div>
+
+
+
+                <div class="row mb-6">
+                    <label class="col-sm-2 col-form-label" for="basic-icon-default-email">To Email</label>
+                    <div class="col-sm-10">
+                        <div class="input-group input-group-merge">
+                            <span class="input-group-text"><i class="bx bx-envelope"></i></span>
+                            <input type="text" id="basic-icon-default-email" asp-for="ToEmail" class="form-control" placeholder="" aria-label="" aria-describedby="basic-icon-default-email2" />
+                            <span id="basic-icon-default-email2" class="input-group-text">&#64;example.com</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mb-6">
+                    <label class="col-sm-2 col-form-label" for="basic-icon-default-email">From Email</label>
+                    <div class="col-sm-10">
+                        <div class="input-group input-group-merge">
+                            <span class="input-group-text"><i class="bx bx-envelope"></i></span>
+                            <input type="text" id="basic-icon-default-email" asp-for="FromEmail" class="form-control" placeholder="" aria-label="" aria-describedby="basic-icon-default-email2" />
+                            <span id="basic-icon-default-email2" class="input-group-text">&#64;example.com</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mb-6">
+                    <label class="col-sm-2 col-form-label" for="basic-icon-default-phone">Phone No</label>
+                    <div class="col-sm-10">
+                        <div class="input-group input-group-merge">
+                            <span id="basic-icon-default-phone2" class="input-group-text"><i class="bx bx-phone"></i></span>
+                            <input type="text" id="basic-icon-default-phone" asp-for="PhoneNumber" class="form-control phone-mask" placeholder="" aria-label="" aria-describedby="basic-icon-default-phone2" />
+
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mb-6">
+                    <label class="col-sm-2 col-form-label" for="basic-icon-default-message">Address</label>
+                    <div class="col-sm-10">
+                        <div class="input-group input-group-merge">
+                            <textarea id="basic-icon-default-message" asp-for="Address" class="form-control" placeholder="" aria-label="" aria-describedby="basic-icon-default-message2"></textarea>
+
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mb-6">
+                    <label class="col-sm-2 col-form-label" for="basic-icon-default-phone">Google Analytics Code</label>
+                    <div class="col-sm-10">
+                        <div class="input-group input-group-merge">
+                            <input type="text" asp-for="GoogleAnalyticsCode" class="form-control " placeholder="" aria-label="" aria-describedby="basic-icon-default-phone2" />
+
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row justify-content-end">
+                    <div class="col-sm-10">
+                        <button type="submit" class="btn btn-primary">Update</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <input asp-for="StoreURL" class="form-control" type="hidden" />
+
+</form>
+

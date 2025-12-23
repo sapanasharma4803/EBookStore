@@ -1,0 +1,59 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"]</title>
+    <!--website-favicon-->
+    <link href="~/web/images/favicon.png" rel="icon">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="~/web/css/bootstrap.min.css">
+    <link rel="stylesheet" href="~/web/css/payment-style.css">
+    <link rel="stylesheet" href="~/web/css/payment-responsive.css">
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <header class="header-section manin-navbar">
+        <nav class="navbar navbar-expand-md navbar-light" aria-label="Offcanvas navbar large">
+            <div class="container">
+                <div class="my-menu w-100 d-flex flex-wrap justify-content-between position-relative">
+                    <a class="navbar-brand d-flex align-items-center" href="#"><img class="img-fluid" src="~/web/images/logo.png" alt="Logo"></a>
+                    <div class="vendor-logo">
+                        <img src="~/web/images/johns-logo.png" alt="1" style="display:none">
+                        
+                       
+
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+
+    @RenderBody()
+
+    <footer class="footer-section">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-4">
+                    <p>Copyright &copy; <script>document.write(new Date().getFullYear());</script> All rights reserved</p>
+                </div>
+                <div class="col-md-8">
+                    <ul>
+                        <li><a href="">FAQ's</a></li>
+                        <li><a href="">Terms & Conditions</a></li>
+                        <li><a href="">Privacy Policy</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="~/web/js/jquery-3.7.1.min.js"></script>
+    <script src="~/web/js/bootstrap.min.js"></script>
+    <script src="~/web/js/script.js"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,176 @@
+@{
+    TempData.Keep();
+
+    string? currentPage = ViewContext.HttpContext.Request.Path.ToString().ToLower();
+}
+@functions {
+    string IsActive(string controller, string area)
+    {
+        var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+        var currentArea = ViewContext.RouteData.Values["area"]?.ToString();
+        return (currentController == controller && (string.IsNullOrEmpty(area) || currentArea == area)) ? "active" : "";
+    }
+    string IsActiveOpen(string controller, string area)
+    {
+        var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+        var currentArea = ViewContext.RouteData.Values["area"]?.ToString();
+        return (currentController == controller && (string.IsNullOrEmpty(area) || currentArea == area)) ? "active open" : "";
+    }
+    string IsActive(string controller,string action, string area)
+    {
+        var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+        var currentArea = ViewContext.RouteData.Values["area"]?.ToString();
+        var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+        return (currentController == controller && (string.IsNullOrEmpty(action) || currentAction == action) && (string.IsNullOrEmpty(area) || currentArea == area)) ? "active" : "";
+    }
+}
+<!-- Menu -->
+@* ! Do this simple *@
+<aside id="layout-menu" class="layout-menu menu-vertical menu bg-menu-theme">
+
+    @* ! Hide app brand if navbar-full *@
+    <div class='app-brand demo @((@ViewData["navbarFull"] != null && Convert.ToBoolean(@ViewData["navbarFull"])) ? "d-xl-none" : "")'>
+        <a href="@Url.Action("Index", "Dashboard", new { area = "Admin" })" class="app-brand-link">
+            <span class="app-brand-logo demo">
+                @*  @await Html.PartialAsync("../_Partials/_Macros") *@
+                <img src="~/img/media/web/logo.png" class="adminlogo" alt="ebook" />
+            </span>
+            @*      <span class="app-brand-text demo menu-text fw-bold ms-2">@TempData.Peek("appName")</span> *@
+        </a>
+
+        <a href="javascript:void(0);" class="layout-menu-toggle menu-link text-large ms-auto d-block d-xl-none">
+            <i class="bx bx-chevron-left bx-sm d-flex align-items-center justify-content-center"></i>
+        </a>
+    </div>
+
+    <div class="menu-inner-shadow"></div>
+
+    @* ! Full version menu-items *@
+    <ul class="menu-inner py-1">
+        <!-- Dashboards -->
+        <li class="menu-item @IsActive("Dashboard","Admin")">
+            <a href="@Url.Action("Index", "Dashboard", new { area = "Admin" })" class="menu-link " >
+                <i class="menu-icon tf-icons bx bx-home-smile"></i>
+                <div class="text-truncate" data-i18n="Dashboards">Dashboard </div>
+            </a>
+        </li>
+
+        <!-- Front Pages -->
+        <li class='menu-item @(currentPage.Contains("/admin/content") ? " active open" : "") @(currentPage.Contains("/admin/blogpost") ? " active open" : "")'>
+            <a href="javascript:void(0);" class="menu-link menu-toggle">
+                <i class="menu-icon tf-icons bx bx-store"></i>
+                <div>Content</div>
+            </a>
+            <ul class="menu-sub">
+                <li class="menu-item @IsActive("Content", "Index", "Admin")">
+                    <a href="@Url.Action("Index", "Content", new { area = "Admin" })" class="menu-link">
+                        <div>Static Pages</div>
+                    </a>
+                </li>
+                <li class="menu-item @IsActive("Content", "SocialLinks", "Admin")">
+                    <a href="@Url.Action("SocialLinks", "Content", new { area = "Admin" })" class="menu-link">
+                        <div>Social Links</div>
+                    </a>
+                </li>
+
+            </ul>
+        </li>
+         <!-- Apps & Pages -->
+        <li class="menu-header small text-uppercase">
+            <span class="menu-header-text">Book Management</span>
+        </li>
+
+        <li class="menu-item @IsActive("Books","Admin")">
+            <a href="@Url.Action("Index", "Books", new { area = "Admin" })" class="menu-link">
+                <i class="menu-icon tf-icons bx bx-envelope"></i>
+                <div>Manage Books</div>
+            </a>
+        </li>
+
+        <li class="menu-item @IsActive("Category", "Admin")">
+            <a href="@Url.Action("Index", "Category", new { area = "Admin" })" class="menu-link">
+                <i class='menu-icon tf-icons bx bx-group'></i>
+                <div>Manage Categories</div>
+            </a>
+        </li>
+
+       
+        <li class="menu-item @IsActive("Publishers", "Admin")">
+            <a href="@Url.Action("Index", "Publishers", new { area = "Admin" })" class="menu-link">
+                <i class='menu-icon tf-icons bx bx-group'></i>
+                <div>Manage Publishers</div>
+            </a>
+        </li>
+        <!-- Authors list-->
+
+       
+        <!-- Apps & Pages -->
+        <li class="menu-header small text-uppercase">
+            <span class="menu-header-text">Orders & Payments</span>
+        </li>
+
+        <li class="menu-item @IsActive("Orders", "Admin")">
+            <a href="@Url.Action("Index", "Orders", new { area = "Admin" })" class="menu-link">
+                <i class="menu-icon tf-icons bx bx-envelope"></i>
+                <div>Orders</div>
+            </a>
+        </li>
+
+        <li class="menu-item @IsActive("Customers", "Admin")">
+            <a href="@Url.Action("Index", "Customers", new { area = "Admin" })" class="menu-link">
+                <i class='menu-icon tf-icons bx bx-group'></i>
+                <div>Customer</div>
+            </a>
+        </li>
+
+      
+
+        <!-- Components -->
+        <li class="menu-header small text-uppercase"><span class="menu-header-text">Reports</span></li>
+
+        <!-- User interface -->
+        <li class='menu-item @(currentPage.Contains("/admin/report") ? " active open" : "")  @(currentPage.Contains("/admin/report") ? " active open" : "")  @(currentPage.Contains("/admin/customerreport") ? " active open" : "") '>
+            <a href="javascript:void(0)" class="menu-link menu-toggle">
+                <i class="menu-icon tf-icons bx bx-box"></i>
+                <div>Reports</div>
+            </a>
+            <ul class="menu-sub">
+                <li class="menu-item @IsActive("Report","Transaction","Admin")">
+                    <a href="javascript:void(0)" class="menu-link">
+                        <div>Transactions Report</div>
+                    </a>
+                </li>
+                <li class="menu-item @IsActive("CustomerReport","Admin")">
+                    <a href="javascript:void(0)" class="menu-link">
+                        <div>Customer Report</div>
+                    </a>
+                </li>
+            </ul>
+        </li>
+
+        <!-- Forms & Tables -->
+        <li class="menu-header small text-uppercase"><span class="menu-header-text">System Settings</span></li>
+        <!-- Forms -->
+        <li class='menu-item @(currentPage.StartsWith("/admin/websitesettings") ? " active open" : "")  '>
+            <a href="javascript:void(0);" class="menu-link menu-toggle">
+                <i class="menu-icon tf-icons bx bx-detail"></i>
+                <div>System Settings</div>
+            </a>
+            <ul class="menu-sub">
+               
+                <li class="menu-item @IsActive("WebsiteSettings","Admin")">
+                    <a href="/admin/websitesettings" class="menu-link">
+                        <div>Website Settings</div>
+                    </a>
+                </li>
+                <li class="menu-item @IsActive("AdminUsers", "Admin")" style="display:none">
+                    <a href="/admin/adminusers" class="menu-link">
+                        <div>Account Manager</div>
+                    </a>
+                </li>
+
+            </ul>
+        </li>
+    </ul>
+</aside>
+<!-- / Menu -->

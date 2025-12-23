@@ -1,0 +1,57 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@{
+    ViewData["Title"] = "Social Links";
+}
+
+<form method="post">
+    <div class="col-xxl">
+        <div class="card mb-6">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <h5 class="mb-0">Update Social Links</h5>
+            </div>
+            <div class="card-body">
+
+                <div class="row mb-6">
+                    <label class="col-sm-2 col-form-label" for="basic-icon-default-company">Facebook</label>
+                    <div class="col-sm-10">
+                        <div class="input-group input-group-merge">
+                            <span id="basic-icon-default-company2" class="input-group-text"><i class="bx bx-buildings"></i></span>
+                            <input type="text" id="txt_fb" value="https://www.facebook.com" class="form-control " aria-label="" aria-describedby="basic-icon-default-company2" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mb-6">
+                    <label class="col-sm-2 col-form-label" for="basic-icon-default-company">Instagram</label>
+                    <div class="col-sm-10">
+                        <div class="input-group input-group-merge">
+                            <span id="basic-icon-default-company2" class="input-group-text"><i class="bx bx-buildings"></i></span>
+                            <input type="text" id="txt_insta" value="https://www.instagram.com" class="form-control " aria-label="" aria-describedby="basic-icon-default-company2" />
+
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row mb-6">
+                    <label class="col-sm-2 col-form-label" for="basic-icon-default-phone">X</label>
+                    <div class="col-sm-10">
+                        <div class="input-group input-group-merge">
+                            <span id="basic-icon-default-company2" class="input-group-text"><i class="bx bx-buildings"></i></span>
+                            <input type="text" id="txt_twitter" value="https://www.x.com" class="form-control" placeholder="" aria-label="" aria-describedby="basic-icon-default-phone2" />
+
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row justify-content-end">
+                    <div class="col-sm-10">
+                        <button type="submit" class="btn btn-primary">Update</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</form>

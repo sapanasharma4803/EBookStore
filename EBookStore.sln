@@ -1,0 +1,43 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36518.9 d17.14
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EBookStore.Web", "EBookStore.Web\EBookStore.Web.csproj", "{E589793B-99FD-4AA0-B8B8-EBD636604392}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EBookStore.Core", "EBookStore.Core\EBookStore.Core.csproj", "{C6E69EF8-3970-4BE2-941F-DB8069A4A6DA}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EBookStore.Infrastructure", "EBookStore.Infrastructure\EBookStore.Infrastructure.csproj", "{8650B348-9166-4136-A22C-C0F94CA4FBE9}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EBookStore.Services", "EBookStore.Services\EBookStore.Services.csproj", "{EB60284B-E943-4098-B64D-EDE59DAAA858}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{E589793B-99FD-4AA0-B8B8-EBD636604392}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E589793B-99FD-4AA0-B8B8-EBD636604392}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E589793B-99FD-4AA0-B8B8-EBD636604392}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E589793B-99FD-4AA0-B8B8-EBD636604392}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C6E69EF8-3970-4BE2-941F-DB8069A4A6DA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C6E69EF8-3970-4BE2-941F-DB8069A4A6DA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C6E69EF8-3970-4BE2-941F-DB8069A4A6DA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C6E69EF8-3970-4BE2-941F-DB8069A4A6DA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8650B348-9166-4136-A22C-C0F94CA4FBE9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8650B348-9166-4136-A22C-C0F94CA4FBE9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8650B348-9166-4136-A22C-C0F94CA4FBE9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8650B348-9166-4136-A22C-C0F94CA4FBE9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EB60284B-E943-4098-B64D-EDE59DAAA858}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EB60284B-E943-4098-B64D-EDE59DAAA858}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EB60284B-E943-4098-B64D-EDE59DAAA858}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EB60284B-E943-4098-B64D-EDE59DAAA858}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {593A9A8A-9822-4A9B-892D-AF2689FB87EB}
+	EndGlobalSection
+EndGlobal

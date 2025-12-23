@@ -1,0 +1,85 @@
+@inject IHttpContextAccessor HttpContextAccessor
+
+@{
+    var request = HttpContextAccessor.HttpContext.Request;
+
+    // Get cookie value
+    var rawLogoCookie = request.Cookies["VendorLogo"];
+
+    var rawLogo = HttpContextAccessor.HttpContext.Session.GetString("VendorLogo");
+    var vendorLogo = !string.IsNullOrEmpty(rawLogo) ? $"~/upload/images/{rawLogo}" : "";
+
+    int outletId = HttpContextAccessor.HttpContext.Session.GetInt32("outletID") ?? 0;  // default 0
+    string tableId = HttpContextAccessor.HttpContext.Session.GetString("tableid") ?? "";    // default 0
+
+    var homelink = Url.Action("Index", "qrbill", new { id = outletId, tableid = tableId });
+}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"]</title>
+    <!--website-favicon-->
+    <link href="~/web/images/favicon.png" rel="icon">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
+    <link rel="stylesheet" href="~/web/css/bootstrap.min.css">
+    <link rel="stylesheet" href="~/web/css/payment-style.css?v=1">
+    <link rel="stylesheet" href="~/web/css/products-list.css?v=1">
+    <link rel="stylesheet" href="~/web/css/products-responsive.css">
+    <link rel="stylesheet" href="~/web/css/payment-responsive.css">
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <header class="header-section manin-navbar">
+        <nav class="navbar navbar-expand-md navbar-light" aria-label="Offcanvas navbar large">
+            <div class="container">
+                <div class="my-menu w-100 d-flex flex-wrap justify-content-center position-relative">
+                 @*  <img class="img-fluid" src="~/web/images/logo.png" alt="Logo"> *@
+                    <div class="vendor-logo">
+                       <a class="navbar-brand d-flex align-items-center" href="@homelink">
+                         @if (!String.IsNullOrEmpty(vendorLogo))
+                          {
+                            <img src="@Url.Content(@vendorLogo)" alt="">
+                        }
+                        else
+                        {
+                            <img class="img-fluid" src="~/web/images/logo.png" alt="Logo">
+                        }
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+
+    @RenderBody()
+
+    <footer class="footer-section">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-4">
+                    <p>Copyright &copy; <script>document.write(new Date().getFullYear());</script> All rights reserved</p>
+                </div>
+                <div class="col-md-8">
+                    <ul>
+                        <li><a asp-controller="Pages" asp-action="Faqs">FAQ's</a></li>
+                        <li><a asp-controller="Pages" asp-action="TermsAndCondition">Terms & Conditions</a></li>
+                        <li><a asp-controller="Pages" asp-action="PrivacyPolicy">Privacy Policy</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </footer>
+    <script src="~/web/js/jquery-3.7.1.min.js"></script>
+      <script src="~/web/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+    <script src="~/web/js/script.js"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
