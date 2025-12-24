@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using EBookStore.Web.Models.Enum;
+using System.ComponentModel.DataAnnotations;
 
 namespace EBookStore.Web.Models
 {
@@ -29,14 +30,12 @@ namespace EBookStore.Web.Models
         [MaxLength(100)]
         public string? Nationality { get; set; }
 
-        public int Status { get; set; } = 1;
+        public CustomerStatus Status { get; set; } = CustomerStatus.Active;
+
+        public CustomerType CustomerType { get; set; } = CustomerType.General;
 
         public DateTime CreatedDate { get; set; } = DateTime.Now;
         public DateTime LastLogin { get; set; } = DateTime.Now;
-
-        public string? Otp { get; set; }
-        public int OtpRetryCount { get; set; } = 0;
-        public DateTime? OtpExpiry { get; set; }
 
         public ICollection<Transaction> Transactions { get; set; } = new List<Transaction>();
     }

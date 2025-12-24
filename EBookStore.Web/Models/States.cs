@@ -10,7 +10,7 @@ namespace EBookStore.Web.Models
         public string Name { get; set; } = null!;
 
         [MaxLength(10)]
-        public string Code { get; set; } = null!; // RJ, DL, UP
+        public string Code { get; set; } = null!; 
 
         public bool IsActive { get; set; } = true;
     }

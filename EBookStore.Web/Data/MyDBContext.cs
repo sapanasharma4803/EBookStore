@@ -16,12 +16,15 @@ namespace EBookStore.Web.Data
         public DbSet<Role> Roles { get; set; }
         public DbSet<UserRole> UserRoles { get; set; }
 
+
         // Book Related
         public DbSet<Book> Books { get; set; }
         public DbSet<Category> Categories { get; set; }
         public DbSet<BookTag> BookTags { get; set; }
         public DbSet<BookCategory> BookCategories { get; set; }
-
+        public DbSet<BookPrice> BookPrices { get; set; }
+        public DbSet<BookState> BookStates { get; set; }
+        public DbSet<States> States { get; set; }
 
 
         // Order Related
@@ -42,6 +45,9 @@ namespace EBookStore.Web.Data
             modelBuilder.Entity<Category>().ToTable("category");
             modelBuilder.Entity<BookTag>().ToTable("booktag");
             modelBuilder.Entity<BookCategory>().ToTable("bookcategory");
+            modelBuilder.Entity<States>().ToTable("states");
+            modelBuilder.Entity<BookState>().ToTable("bookstate");
+            modelBuilder.Entity<BookPrice>().ToTable("bookprice");
 
 
             modelBuilder.Entity<WebsiteSettings>().ToTable("websitesettings");

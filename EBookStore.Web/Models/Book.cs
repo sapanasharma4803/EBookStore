@@ -44,8 +44,9 @@ namespace EBookStore.Web.Models
         // many-to-many with Category via join table
         public ICollection<BookCategory> BookCategories { get; set; } = new List<BookCategory>();
 
-
         public ICollection<BookPrice> Prices { get; set; } = new List<BookPrice>();
+
+        public ICollection<BookImage> Images { get; set; } = new List<BookImage>();
         public decimal? Rating { get; set; }
 
         public int? TotalReview { get; set; }

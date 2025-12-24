@@ -27,6 +27,7 @@ namespace EBookStore.Web.Models
         public decimal UnitPrice { get; set; }
         public int Quantity { get; set; }
         public FormatType FormatType { get; set; } = FormatType.None;      // Physical / EbookRead / EbookDownload
+        public Currency Currency { get; set; }
         public decimal TotalPrice { get; set; }      // UnitPrice * Quantity
 
         // Physical book fields (nullable)

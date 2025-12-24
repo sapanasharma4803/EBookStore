@@ -75,7 +75,6 @@ namespace EBookStore.Web.Migrations
                         .HasColumnType("varchar(3000)");
 
                     b.Property<string>("Edition")
-                        .IsRequired()
                         .HasMaxLength(100)
                         .HasColumnType("varchar(100)");
 
@@ -99,6 +98,9 @@ namespace EBookStore.Web.Migrations
                     b.Property<DateTime?>("PublishedOn")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<int?>("PublishedYear")
+                        .HasColumnType("int");
+
                     b.Property<decimal?>("Rating")
                         .HasColumnType("decimal(65,30)");
 
@@ -115,6 +117,9 @@ namespace EBookStore.Web.Migrations
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("varchar(500)");
+
+                    b.Property<int?>("TotalReview")
+                        .HasColumnType("int");
 
                     b.Property<decimal?>("WeightInGrams")
                         .HasColumnType("decimal(65,30)");
@@ -145,6 +150,102 @@ namespace EBookStore.Web.Migrations
                     b.HasIndex("CategoryId");
 
                     b.ToTable("bookcategory", (string)null);
+                });
+
+            modelBuilder.Entity("EBookStore.Web.Models.BookImage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AltText")
+                        .HasColumnType("longtext");
+
+                    b.Property<int>("BookId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ImageType")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("ImageUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("IsCover")
+                        .HasColumnType("tinyint(1)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookId");
+
+                    b.ToTable("BookImage");
+                });
+
+            modelBuilder.Entity("EBookStore.Web.Models.BookPrice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BookId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("BookType")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Currency")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("SalePrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookId");
+
+                    b.ToTable("bookprice", (string)null);
+                });
+
+            modelBuilder.Entity("EBookStore.Web.Models.BookState", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BookId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("StateId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookId");
+
+                    b.HasIndex("StateId");
+
+                    b.ToTable("bookstate", (string)null);
                 });
 
             modelBuilder.Entity("EBookStore.Web.Models.BookTag", b =>
@@ -220,6 +321,32 @@ namespace EBookStore.Web.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("role", (string)null);
+                });
+
+            modelBuilder.Entity("EBookStore.Web.Models.States", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("states", (string)null);
                 });
 
             modelBuilder.Entity("EBookStore.Web.Models.UserRole", b =>
@@ -343,6 +470,47 @@ namespace EBookStore.Web.Migrations
                     b.Navigation("Category");
                 });
 
+            modelBuilder.Entity("EBookStore.Web.Models.BookImage", b =>
+                {
+                    b.HasOne("EBookStore.Web.Models.Book", "Book")
+                        .WithMany("Images")
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Book");
+                });
+
+            modelBuilder.Entity("EBookStore.Web.Models.BookPrice", b =>
+                {
+                    b.HasOne("EBookStore.Web.Models.Book", "Book")
+                        .WithMany("Prices")
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Book");
+                });
+
+            modelBuilder.Entity("EBookStore.Web.Models.BookState", b =>
+                {
+                    b.HasOne("EBookStore.Web.Models.Book", "Book")
+                        .WithMany()
+                        .HasForeignKey("BookId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("EBookStore.Web.Models.States", "State")
+                        .WithMany()
+                        .HasForeignKey("StateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Book");
+
+                    b.Navigation("State");
+                });
+
             modelBuilder.Entity("EBookStore.Web.Models.BookTag", b =>
                 {
                     b.HasOne("EBookStore.Web.Models.Book", null)
@@ -386,6 +554,10 @@ namespace EBookStore.Web.Migrations
             modelBuilder.Entity("EBookStore.Web.Models.Book", b =>
                 {
                     b.Navigation("BookCategories");
+
+                    b.Navigation("Images");
+
+                    b.Navigation("Prices");
 
                     b.Navigation("Tags");
                 });

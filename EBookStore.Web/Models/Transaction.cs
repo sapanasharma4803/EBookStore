@@ -32,6 +32,8 @@ namespace EBookStore.Web.Models
         [MaxLength(3)]
         public string CurrencyCode { get; set; } = ""; // Default  --Symbol
 
+        public Currency Currency { get; set; }
+
         [Column(TypeName = "decimal(10,2)")]
         public decimal BillAmount { get; set; }
 

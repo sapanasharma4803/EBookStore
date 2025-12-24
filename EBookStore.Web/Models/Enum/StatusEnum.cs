@@ -5,6 +5,14 @@
         Inactive = 0,
         Active = 1
     }
+    public enum CustomerStatus
+    {
+        Active = 1,
+        Inactive = 2,
+        Blocked = 3,
+        Suspended = 4,
+        Deleted = 5
+    }
     public enum FormatType
     {
         None =0,
@@ -53,5 +61,16 @@
         DeliveryFailed = 7,      // Courier couldn’t deliver (address not found, customer unavailable)
         ReturnedToOrigin = 8,    // Product returned back to seller/warehouse
         Cancelled = 9            // Shipment cancelled before shipping
+    }
+    public enum CustomerType
+    {
+        General = 1,
+        Student = 2,
+        Faculty = 3
+    }
+    public enum AddressType
+    {
+        Billing = 1,
+        Shipping = 2
     }
 }
