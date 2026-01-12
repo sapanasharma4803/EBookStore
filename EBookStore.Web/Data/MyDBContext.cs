@@ -24,15 +24,32 @@ namespace EBookStore.Web.Data
         public DbSet<BookCategory> BookCategories { get; set; }
         public DbSet<BookPrice> BookPrices { get; set; }
         public DbSet<BookState> BookStates { get; set; }
+        public DbSet<BookImage> BookImages { get; set; }
         public DbSet<States> States { get; set; }
+        
+
+        // Customer Related
+        public DbSet<Customer> Customers { get; set; }
+        public DbSet<CustomerCredential> CustomerCredentials { get; set; }
+        public DbSet<CustomerAddress> CustomerAddresses { get; set; }
 
 
         // Order Related
+        public DbSet<CartItem> CartItems { get; set; }
+        public DbSet<Transaction> Transactions { get; set; }
+        public DbSet<OrderItem> OrderItems { get; set; }
+        
 
         // Website Related
 
+
         public DbSet<WebsiteSettings> WebsiteSettings { get; set; }
+        public DbSet<WebsiteContent> WebsiteContents { get; set; }
         
+        public DbSet<SocialLink> SocialLinks { get; set; }
+        public DbSet<MessageTemplate> MessageTemplates { get; set; }
+        public DbSet<Country> Countries { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -48,9 +65,23 @@ namespace EBookStore.Web.Data
             modelBuilder.Entity<States>().ToTable("states");
             modelBuilder.Entity<BookState>().ToTable("bookstate");
             modelBuilder.Entity<BookPrice>().ToTable("bookprice");
+            modelBuilder.Entity<BookImage>().ToTable("bookimage");
+            
+            modelBuilder.Entity<Customer>().ToTable("customer");
+            modelBuilder.Entity<CustomerCredential>().ToTable("customercredential");
+            modelBuilder.Entity<CustomerAddress>().ToTable("customeraddress");
 
+            modelBuilder.Entity<CartItem>().ToTable("cartitem");
+            modelBuilder.Entity<Transaction>().ToTable("transaction");
+            modelBuilder.Entity<OrderItem>().ToTable("orderitem"); 
 
             modelBuilder.Entity<WebsiteSettings>().ToTable("websitesettings");
+            modelBuilder.Entity<WebsiteContent>().ToTable("websitecontent");
+            modelBuilder.Entity<SocialLink>().ToTable("sociallink");
+            modelBuilder.Entity<Country>().ToTable("country");
+            modelBuilder.Entity<MessageTemplate>().ToTable("messagetemplate");
+            
+
 
             // Seed default data for WebsiteSettings // Seed Data
             modelBuilder.Entity<WebsiteSettings>().HasData(

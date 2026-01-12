@@ -6,7 +6,7 @@ namespace EBookStore.Web.Models
     public class OrderItem
     {
         public int Id { get; set; }
-        public int TransactionId { get; set; }
+        public long TransactionId { get; set; }
         public Transaction Transaction { get; set; }
         public int BookId { get; set; }
         public Book Book { get; set; }
@@ -27,7 +27,7 @@ namespace EBookStore.Web.Models
         public decimal UnitPrice { get; set; }
         public int Quantity { get; set; }
         public FormatType FormatType { get; set; } = FormatType.None;      // Physical / EbookRead / EbookDownload
-        public Currency Currency { get; set; }
+        public Currency Currency { get; set; } = Currency.INR;
         public decimal TotalPrice { get; set; }      // UnitPrice * Quantity
 
         // Physical book fields (nullable)
@@ -39,6 +39,6 @@ namespace EBookStore.Web.Models
         public DateTime? DownloadExpiryDate { get; set; }
         public int? MaxDownloadCount { get; set; }
         public int? DownloadUsedCount { get; set; }
-        public DateTime CreatedAt { get; set; }
+        public DateTime CreatedAt { get; set; } = DateTime.Now;
     }
 }

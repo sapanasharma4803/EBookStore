@@ -3,8 +3,9 @@ using EBookStore.Web.Helper;
 using EBookStore.Web.Middleware;
 using EBookStore.Web.Service;
 using EBookStore.Web.Service.Interfaces;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
-
+using Microsoft.IdentityModel.Tokens;
 using Serilog;
 using Serilog.Events;
 
@@ -48,6 +49,19 @@ builder.Services.AddDbContext<MyDBContext>(options =>
 });
 
 
+// ===== CORS Configuration =====
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAll", policy =>
+    {
+        policy
+            .AllowAnyOrigin()   
+            .AllowAnyMethod()
+            .AllowAnyHeader();
+    });
+});
+
+
 // Configure DistributedMemoryCache and Session
 builder.Services.AddDistributedMemoryCache(); // Enables memory caching for session storage
 builder.Services.AddSession(options =>
@@ -59,12 +73,61 @@ builder.Services.AddSession(options =>
 
 builder.Services.AddScoped<IUserService, UserService>();
 
-
+builder.Services.AddScoped<ISiteSettingService, SiteSettingService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 
 
 builder.Services.Configure<EncryptionSettings>(
     builder.Configuration.GetSection("EncryptionSettings"));
+
+
+// Add Swagger and MVC services
+
+builder.Services.AddEndpointsApiExplorer();
+
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo
+    {
+        Title = "eBook Store API",
+        Version = "v1",
+        Description = "Public and internal APIs for eBook Store"
+    });
+});
+
+
+var jwtSettings = builder.Configuration.GetSection("JwtSettings");
+
+var jwtKey = jwtSettings["Key"]
+    ?? throw new Exception("JWT Key is missing");
+
+// Validate key length (Base64)
+var keyBytes = Convert.FromBase64String(jwtKey);
+if (keyBytes.Length < 32)
+    throw new Exception("JWT key must be at least 256 bits (32 bytes)");
+
+builder.Services
+    .AddAuthentication(options =>
+    {
+        options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+        options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+    })
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = jwtSettings["Issuer"],
+            ValidAudience = jwtSettings["Audience"],
+            IssuerSigningKey = new SymmetricSecurityKey(keyBytes),
+
+            ClockSkew = TimeSpan.Zero
+        };
+    });
+
 
 var app = builder.Build();
 
@@ -78,14 +141,27 @@ if (!app.Environment.IsDevelopment())
 
 app.UseResponseCompression(); // Should before UseStaticFiles and UseRouting
 
+if (app.Environment.IsDevelopment() || app.Environment.IsStaging())
+{
+    app.UseSwagger();
+
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/swagger/v1/swagger.json", "eBook Store API v1");
+        options.RoutePrefix = "swagger"; // https://domain/swagger
+    });
+}
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 
 app.UseRouting();
 
+app.UseCors("AllowAll"); // Apply the CORS policy Just After Routing
+
 app.UseSession(); // Enables session management
 app.UseMiddleware<AreaAdminSessionMiddleware>();  // Admin Area Login Middleware
 
+app.UseAuthentication();  // FOr JWT
 app.UseAuthorization();
 
 app.MapControllerRoute(

@@ -21,7 +21,7 @@ namespace EBookStore.Web.Models
         public string TcountryCode { get; set; } = "+91";
 
         [MaxLength(15)]
-        public required string MobileNumber { get; set; }
+        public string? MobileNumber { get; set; }
 
         [MaxLength(20)]
         public string? Gender { get; set; }
@@ -38,5 +38,6 @@ namespace EBookStore.Web.Models
         public DateTime LastLogin { get; set; } = DateTime.Now;
 
         public ICollection<Transaction> Transactions { get; set; } = new List<Transaction>();
+      //  public CustomerCredential CustomerCredential { get; set; } = null!;
     }
 }

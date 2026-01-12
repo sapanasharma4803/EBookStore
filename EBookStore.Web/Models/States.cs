@@ -13,5 +13,8 @@ namespace EBookStore.Web.Models
         public string Code { get; set; } = null!; 
 
         public bool IsActive { get; set; } = true;
+
+        // Navigation property
+        public ICollection<District> Districts { get; set; } = new List<District>();
     }
 }

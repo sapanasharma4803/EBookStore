@@ -60,7 +60,7 @@
 
         DeliveryFailed = 7,      // Courier couldn’t deliver (address not found, customer unavailable)
         ReturnedToOrigin = 8,    // Product returned back to seller/warehouse
-        Cancelled = 9            // Shipment cancelled before shipping
+        Cancelled = 9            // Shipment cancelled before shipping.
     }
     public enum CustomerType
     {

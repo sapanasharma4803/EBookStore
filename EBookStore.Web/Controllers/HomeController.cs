@@ -1,6 +1,8 @@
-using System.Diagnostics;
 using EBookStore.Web.Models;
 using Microsoft.AspNetCore.Mvc;
+using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text;
 
 namespace EBookStore.Web.Controllers
 {
@@ -15,6 +17,11 @@ namespace EBookStore.Web.Controllers
 
         public IActionResult Index()
         {
+
+            var key = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
+            Console.WriteLine(key);
+
+
             return View();
         }
 

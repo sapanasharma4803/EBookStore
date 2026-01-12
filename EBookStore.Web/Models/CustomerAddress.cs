@@ -3,9 +3,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace EBookStore.Web.Models
 {
-    public class CustomerAddress
-    {
-    }
+   
 
     public class CustomerAddress
     {
