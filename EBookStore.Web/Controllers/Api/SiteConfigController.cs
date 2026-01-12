@@ -18,6 +18,7 @@ namespace EBookStore.Web.Controllers.Api
         [HttpGet("config")]
         public async Task<IActionResult> GetConfig()
         {
+
             var config = await _service.GetActiveAsync();
             if (config == null)
                 return NotFound("Site configuration not found");

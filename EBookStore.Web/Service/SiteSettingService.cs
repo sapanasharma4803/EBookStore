@@ -27,7 +27,8 @@ namespace EBookStore.Web.Service
     {
         SiteName = x.StoreName,
         LogoUrl = !string.IsNullOrEmpty(x.Logo) ? $"{_webUrl}/{x.Logo}" : string.Empty,
-        FaviconUrl = !string.IsNullOrEmpty(x.Favicon) ? $"{_webUrl}/{x.Favicon}" : string.Empty
+        FaviconUrl = !string.IsNullOrEmpty(x.Favicon) ? $"{_webUrl}/{x.Favicon}" : string.Empty,
+        CurrencyCode = "INR"
     })
     .FirstOrDefaultAsync();
 
