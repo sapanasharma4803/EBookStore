@@ -52,7 +52,7 @@ namespace EBookStore.Web.Areas.Admin.Controllers
         {
             if (ModelState.IsValid)
             {
-                var user = await _context.AdminUser.FirstOrDefaultAsync(u => u.Email == model.Username && u.IsActive);
+                var user = await _context.adminUser.FirstOrDefaultAsync(u => u.Email == model.Username && u.IsActive);
 
                 if (user != null && _userService.VerifyPassword(model.Password, user.Password))
                 {
@@ -150,7 +150,7 @@ namespace EBookStore.Web.Areas.Admin.Controllers
                     return View(model);
                 }
 
-                var adminUser = await _context.AdminUser.FirstOrDefaultAsync(u => u.Email == adminUsername && u.IsActive);
+                var adminUser = await _context.adminUser.FirstOrDefaultAsync(u => u.Email == adminUsername && u.IsActive);
 
                 if (adminUser != null && _userService.VerifyPassword(model.CurrentPassword, adminUser.Password))
                 {

@@ -1,6 +1,5 @@
 ﻿namespace EBookStore.Web.Models
-{
-   
+{   
     public class BookState
     {
         public int Id { get; set; }

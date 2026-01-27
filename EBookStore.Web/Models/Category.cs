@@ -13,8 +13,19 @@ namespace EBookStore.Web.Models
         [MaxLength(200)]
         public string? Slug { get; set; }
 
+        [MaxLength(500)]
+        public string? Category_Description { get; set; }
+
+        [MaxLength(200)]
+        public string? Category_Image { get; set; }
+
+        [MaxLength(250)]
+        public string? Banner_Image { get; set; }        
+
         // Allows Category -> Subcategory hierarchy by self reference
         public int? ParentCategoryId { get; set; }
+        public string? CategoryType { get; set; }
+        public string? SlugType { get; set; }
         public Category? ParentCategory { get; set; }
 
         public bool IsActive { get; set; } = true;

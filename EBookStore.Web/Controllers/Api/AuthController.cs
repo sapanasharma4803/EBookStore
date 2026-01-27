@@ -71,13 +71,9 @@ namespace EBookStore.Web.Controllers.Api
             if (!ModelState.IsValid)
                 return Failure("Invalid input data");
 
-            //var customer = await _db.Customers
-            //    .Include(c => c.CustomerCredential)
-            //    .FirstOrDefaultAsync(x => x.CustomerEmail == request.Email);
-
             var credential = await _db.CustomerCredentials
-      .Include(cc => cc.Customer)
-      .FirstOrDefaultAsync(cc => cc.Customer.CustomerEmail == request.Email);
+                             .Include(cc => cc.Customer)
+                             .FirstOrDefaultAsync(cc => cc.Customer.CustomerEmail == request.Email);
 
             if (credential == null || credential.Customer == null)
                 return Failure("Invalid email or password", 401);
@@ -99,8 +95,8 @@ namespace EBookStore.Web.Controllers.Api
             var token = GenerateJwtToken(credential.Customer);
 
             return Success(token, "Login successful");
-            //return Success(new { }, "Login successful");
         }
+
         private LoginResponse GenerateJwtToken(Customer customer)
         {
             var jwtSettings = _configuration.GetSection("JwtSettings");

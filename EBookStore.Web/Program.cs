@@ -5,6 +5,7 @@ using EBookStore.Web.Service;
 using EBookStore.Web.Service.Interfaces;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using Serilog;
 using Serilog.Events;
@@ -47,7 +48,6 @@ builder.Services.AddDbContext<MyDBContext>(options =>
 {
     options.UseMySql(connectionstring, ServerVersion.AutoDetect(connectionstring));
 });
-
 
 // ===== CORS Configuration =====
 builder.Services.AddCors(options =>
@@ -152,7 +152,12 @@ if (app.Environment.IsDevelopment() || app.Environment.IsStaging())
     });
 }
 app.UseHttpsRedirection();
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(
+    Path.Combine(app.Environment.WebRootPath, "upload/profile")),
+    RequestPath = "/upload/profile"
+});
 
 app.UseRouting();
 

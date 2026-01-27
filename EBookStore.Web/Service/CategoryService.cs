@@ -16,26 +16,26 @@ namespace EBookStore.Web.Service
         }
 
         public async Task<Category?> GetByIdAsync(int id)
-            => await _context.Categories.FindAsync(id);
+            => await _context.category.FindAsync(id);
 
         public async Task AddAsync(Category category)
         {
-            _context.Categories.Add(category);
+            _context.category.Add(category);
             await _context.SaveChangesAsync();
         }
 
         public async Task UpdateAsync(Category category)
         {
-            _context.Categories.Update(category);
+            _context.category.Update(category);
             await _context.SaveChangesAsync();
         }
 
         public async Task DeleteAsync(int id)
         {
-            var data = await _context.Categories.FindAsync(id);
+            var data = await _context.category.FindAsync(id);
             if (data != null)
             {
-                _context.Categories.Remove(data);
+                _context.category.Remove(data);
                 await _context.SaveChangesAsync();
             }
         }
@@ -46,7 +46,7 @@ namespace EBookStore.Web.Service
             int page,
             int pageSize)
         {
-            var query = _context.Categories.AsQueryable();
+            var query = _context.category.AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(search))
                 query = query.Where(x => x.Name.Contains(search));
