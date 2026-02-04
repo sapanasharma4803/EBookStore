@@ -19,7 +19,6 @@ namespace EBookStore.Web.Areas.Admin.Controllers
             _userService = userService;
         }
 
-
         [HttpGet]
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public IActionResult Login()
@@ -67,23 +66,7 @@ namespace EBookStore.Web.Areas.Admin.Controllers
                 }
                 else
                 {
-                    // Check Other Admin User Here
-                    //_context.SubAdminUsers
-                    //var subuser = await _context.SubAdminUsers.FirstOrDefaultAsync(u => u.Email == model.Username && u.IsActive);
-
-                    //if (subuser != null && _userService.VerifyPassword(model.Password, subuser.Password))
-                    //{
-                    //    HttpContext.Session.SetString("SubAdminLoggedIn", model.Username);
-                    //    HttpContext.Session.SetString("AdminLoggedIn", model.Username);
-                    //    HttpContext.Session.SetString("Role", "SubAdmin");
-                    //    TempData["AdminLoggedIn"] = model.Username;
-
-                    //    await SignInUser(model.Username, model.Password, model.RememberMe);
-
-                    //    return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
-                    //}
-                    //else
-                        ModelState.AddModelError(string.Empty, "Invalid username or password.");
+                    ModelState.AddModelError(string.Empty, "Invalid username or password.");
                 }
             }
             model.Username = string.Empty;
@@ -129,46 +112,82 @@ namespace EBookStore.Web.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> ChangePassword(ChangePasswordViewModel model)
         {
-            if (ModelState.IsValid)
+            if (!ModelState.IsValid)
+                return View(model);
+
+            var adminUsername = HttpContext.Session.GetString("AdminLoggedIn");
+            if (string.IsNullOrEmpty(adminUsername))
             {
-                string? adminUsername = HttpContext.Session.GetString("AdminLoggedIn");
-                if (string.IsNullOrEmpty(adminUsername))
-                {
-                    return View();
-                }
+                TempData["Error"] = "Session expired. Please login again.";
+                return RedirectToAction("Login", "Auth", new { area = "Admin" });
+            }
 
-                // Check if the new password matches the confirmation
-                if (model.NewPassword != model.ConfirmPassword)
+            if (model.CurrentPassword == model.NewPassword)
+            {
+                ModelState.AddModelError("NewPassword", "New password must be different from current password.");
+                return View(model);
+            }
+
+            var adminUser = await _context.adminUser
+                .FirstOrDefaultAsync(x => x.Email == adminUsername && x.IsActive);
+
+            if (adminUser == null ||
+                !_userService.VerifyPassword(model.CurrentPassword, adminUser.Password))
+            {
+                ModelState.AddModelError("CurrentPassword", "Current password is incorrect.");
+                return View(model);
+            }
+
+            // 🔁 Check password reuse (last 3)
+            var passwordHistory = await _context.AdminPasswordHistories
+                .Where(x => x.AdminUserId == adminUser.Id)
+                .OrderByDescending(x => x.CreatedOn)
+                .Take(3)
+                .ToListAsync();
+
+            foreach (var old in passwordHistory)
+            {
+                if (_userService.VerifyPassword(model.NewPassword, old.PasswordHash))
                 {
-                    ModelState.AddModelError("ConfirmPassword", "Passwords do not match.");
+                    ModelState.AddModelError("NewPassword",
+                        "You cannot reuse your last 3 passwords.");
                     return View(model);
-                }
-
-                if (model.CurrentPassword == model.NewPassword)
-                {
-                    ModelState.AddModelError("NewPassword", "Password must be different from existing password.");
-                    return View(model);
-                }
-
-                var adminUser = await _context.adminUser.FirstOrDefaultAsync(u => u.Email == adminUsername && u.IsActive);
-
-                if (adminUser != null && _userService.VerifyPassword(model.CurrentPassword, adminUser.Password))
-                {
-                    adminUser.Password = _userService.HashPassword(model.NewPassword);
-                    adminUser.LastLogin = DateTime.Now;
-
-                    _context.Update(adminUser);
-                    await _context.SaveChangesAsync();
-
-                    TempData["Success"] = "Password updated successfully.";
-                    return RedirectToAction("ChangePassword", "Auth", new { area = "Admin" });
-                }
-                else
-                {
-                    ModelState.AddModelError(string.Empty, "Invalid username or password.");
                 }
             }
-            return View();
+
+            // 🔐 Save old password to history
+            _context.AdminPasswordHistories.Add(new AdminPasswordHistory
+            {
+                AdminUserId = adminUser.Id,
+                PasswordHash = adminUser.Password,
+                CreatedOn = DateTime.UtcNow
+            });
+
+            // 🔐 Update password
+            adminUser.Password = _userService.HashPassword(model.NewPassword);
+
+            _context.Update(adminUser);
+            await _context.SaveChangesAsync();
+
+            // 🔐 Keep only last 3 passwords
+            var oldPasswords = await _context.AdminPasswordHistories
+                .Where(x => x.AdminUserId == adminUser.Id)
+                .OrderByDescending(x => x.CreatedOn)
+                .Skip(3)
+                .ToListAsync();
+
+            if (oldPasswords.Any())
+            {
+                _context.AdminPasswordHistories.RemoveRange(oldPasswords);
+                await _context.SaveChangesAsync();
+            }
+
+            // 🔐 FORCE LOGOUT
+            HttpContext.Session.Clear();
+            Response.Cookies.Delete("RememberUsername");
+
+            TempData["Success"] = "Password changed successfully. Please login again.";
+            return RedirectToAction("Login", "Auth", new { area = "Admin" });
         }
 
         [HttpGet]

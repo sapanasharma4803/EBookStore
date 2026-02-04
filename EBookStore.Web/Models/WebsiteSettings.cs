@@ -4,8 +4,7 @@ namespace EBookStore.Web.Models
 {
     public class WebsiteSettings
     {
-
-        public int Id { get; internal set; }               // ID for primary settings
+        public int Id { get; set; }               // ID for primary settings
 
         [MaxLength(100)]
         public string? ToEmail { get; set; }               // Email address for receiving notifications

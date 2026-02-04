@@ -1,0 +1,77 @@
+﻿@using EBookStore.Web.DTOs
+@using EBookStore.Web.Models.Enum
+@model cms_pages
+@{
+    bool isView = ViewBag.Mode == "view";
+}
+
+<form id="cmsForm" enctype="multipart/form-data">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="PageId" />
+
+    <div class="modal-header">
+        <h5>
+            @(isView ? "View CMS Page"
+              : Model.PageId == 0 ? "Add CMS Page" : "Edit CMS Page")
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+
+    <div class="modal-body">
+        <label>Page *</label>
+        <select asp-for="Slug"
+                id="Slug"
+                asp-items="CmsPageOptions.Pages"
+                class="form-select"
+                readonly="@isView"></select>
+        <span asp-validation-for="Slug" class="text-danger"></span>
+
+        <label class="mt-2">Banner Image *</label>
+        <input asp-for="BannerFile" type="file"
+               class="form-control" readonly="@isView" />
+
+        <label class="mt-2">Figure Image *</label>
+        <input asp-for="FigureFile" type="file"
+               class="form-control" readonly="@isView" />
+
+        <label class="mt-2">Content *</label>
+        <textarea asp-for="Content"
+                  class="form-control"
+                  readonly="@isView"></textarea>
+
+        <label class="mt-2">Meta Title</label>
+        <input asp-for="Meta_Title"
+               class="form-control"
+               readonly="@isView" />
+
+        <label class="mt-2">Meta Keywords</label>
+        <input asp-for="Meta_Keywords"
+               class="form-control"
+               readonly="@isView" />
+
+        <label class="mt-2">Meta Description</label>
+        <input asp-for="Meta_Description"
+               class="form-control"
+               readonly="@isView" />
+    </div>
+
+    <div class="modal-footer">
+        <button type="button"
+                class="btn btn-secondary"
+                data-bs-dismiss="modal"
+                formnovalidate>
+            Close
+        </button>
+
+        @if (!isView)
+        {
+            <button type="submit"
+                    class="btn btn-primary"
+                    id="btnSaveCms">
+                <span class="spinner-border spinner-border-sm d-none"
+                      id="cmsSpinner"></span>
+                <span id="cmsSaveText">Save</span>
+            </button>
+        }
+    </div>
+</form>

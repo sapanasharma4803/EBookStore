@@ -1,0 +1,111 @@
+﻿@using EBookStore.Web.Models.Enum
+@model EBookStore.Web.Models.TransactionDetailsDto
+@{
+    ViewData["Title"] = "Transaction Details";
+}
+
+<div class="row">
+    <div class="col-lg-8">
+        <!-- Transaction Info Card -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5>Invoice: @Model.InvoiceId</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr><th>Customer:</th><td>@Model.CustomerName</td></tr>
+                    <tr><th>Email:</th><td>@Model.Email</td></tr>
+                    <tr><th>Phone:</th><td>@Model.Phone</td></tr>
+                    <tr><th>Date:</th><td>@Model.CreateDate.ToString("dd MMM yyyy hh:mm tt")</td></tr>
+                    <tr><th>Notes:</th><td>@Model.Notes</td></tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- Amount Summary Card -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h6>Amount Summary</h6>
+            </div>
+            <div class="card-body">
+                <table class="table table-borderless">
+                    <tr><th>Subtotal:</th><td>₹ @Model.BillAmount</td></tr>
+                    <tr><th>Discount:</th><td>- ₹ @Model.DiscountAmount</td></tr>
+                    <tr><th>Tax:</th><td>₹ @Model.BillTaxAmount</td></tr>
+                    <tr><th>Shipping:</th><td>₹ @Model.ShippingAmount</td></tr>
+                    <tr class="fw-bold"><th>Grand Total:</th><td>₹ @Model.GrandTotal</td></tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <!-- Status Card -->
+        <div class="card">
+            <div class="card-header">
+                <h6>Status</h6>
+            </div>
+            <div class="card-body">
+                <!-- Payment Status -->
+                <div class="mb-3">
+                    <label class="form-label">Payment Status</label>
+                    <select id="paymentStatus" class="form-select" data-id="@Model.TransactionId">
+                        @foreach (PaymentStatus status in Enum.GetValues(typeof(PaymentStatus)))
+                        {
+                            <option value="@status" selected="@(status == Model.PaymentStatus)">
+                                @status
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <!-- Shipping Status -->
+                <div class="mb-3">
+                    <label class="form-label">Shipping Status</label>
+                    <select id="shippingStatus" class="form-select" data-id="@Model.TransactionId">
+                        @foreach (ShippingStatus status in Enum.GetValues(typeof(ShippingStatus)))
+                        {
+                            <option value="@status" selected="@(status == Model.ShippingStatus)">
+                                @status
+                            </option>
+                        }
+                    </select>
+                </div>
+
+                <div id="statusMessage" class="text-success d-none mt-2">Status updated successfully!</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section PageScripts {
+    <script>
+        function showSuccess() {
+            const msg = document.getElementById("statusMessage");
+            msg.classList.remove("d-none");
+            setTimeout(() => msg.classList.add("d-none"), 2000);
+        }
+
+        // AJAX Payment Status
+        document.getElementById("paymentStatus").addEventListener("change", function () {
+            fetch('/Admin/Transaction/UpdatePaymentStatus', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `id=${this.dataset.id}&status=${this.value}`
+            })
+            .then(res => res.json())
+            .then(res => { if(res.success) showSuccess(); });
+        });
+
+        // AJAX Shipping Status
+        document.getElementById("shippingStatus").addEventListener("change", function () {
+            fetch('/Admin/Transaction/UpdateShippingStatus', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `id=${this.dataset.id}&status=${this.value}`
+            })
+            .then(res => res.json())
+            .then(res => { if(res.success) showSuccess(); });
+        });
+    </script>
+}

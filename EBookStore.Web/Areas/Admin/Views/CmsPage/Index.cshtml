@@ -1,0 +1,197 @@
+﻿@model IEnumerable<EBookStore.Web.DTOs.cms_pages>
+
+@{
+    ViewData["Title"] = "CMS Pages";
+    int total = ViewBag.Total;
+    int page = ViewBag.Page;
+    int pageSize = ViewBag.PageSize;
+    int totalPages = (int)Math.Ceiling(total / (double)pageSize);
+}
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between">
+        <h5 class="m-0">CMS Pages</h5>
+        @* <button class="btn btn-primary" onclick="openCmsModal(0,'edit')">
+            Add / Manage Page
+        </button> *@
+    </div>
+
+    <div class="card-datatable table-responsive">
+        <table class="table table-border-top-0">
+            <thead>
+                <tr>
+                    <th>Page</th>
+                    <th>Slug</th>
+                    <th>Banner</th>
+                    <th>Figure</th>
+                    <th class="cell-fit">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Any())
+                {
+                    foreach (var item in Model)
+                    {
+                        <tr id="row-@item.PageId">
+                            <td>@item.Title</td>
+                            <td><code>@item.Slug</code></td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(item.Banner_Image))
+                                {
+                                    <img src="@item.Banner_Image" height="40" />
+                                }
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(item.Figure_Image))
+                                {
+                                    <img src="@item.Figure_Image" height="40" />
+                                }
+                            </td>
+                            <td>
+                                <div class="dropdown">
+                                    <button class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                                            data-bs-toggle="dropdown">
+                                        Action
+                                    </button>
+                                    <ul class="dropdown-menu">
+                                        <li>
+                                            <a class="dropdown-item"
+                                               onclick="openCmsModal(@item.PageId,'view')">View</a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item"
+                                               onclick="openCmsModal(@item.PageId,'edit')">Edit</a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item text-danger"
+                                               onclick="deleteCms(@item.PageId)">Delete</a>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="5" class="text-center">No records found</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (totalPages > 1)
+    {
+        <div class="card-footer">
+            <ul class="pagination justify-content-end">
+                @for (int i = ViewBag.StartPage; i <= ViewBag.EndPage; i++)
+                {
+                    <li class="page-item @(i == page ? "active" : "")">
+                        <a class="page-link"
+                           asp-route-page="@i"
+                           asp-route-search="@ViewBag.Search">@i</a>
+                    </li>
+                }
+            </ul>
+        </div>
+    }
+</div>
+
+<!-- MODAL -->
+<div class="modal fade" id="cmsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content" id="cmsModalContent"></div>
+    </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast-container position-fixed top-0 end-0 p-3">
+    <div id="cmsToast" class="toast text-white border-0">
+        <div class="d-flex">
+            <div class="toast-body" id="cmsToastMsg"></div>
+            <button class="btn-close btn-close-white me-2 m-auto"
+                    data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+
+@section PageScripts {
+    <script>
+
+        function showToast(msg, success = true) {
+            const toast = $('#cmsToast');
+            $('#cmsToastMsg').text(msg);
+            toast.removeClass('bg-success bg-danger')
+                 .addClass(success ? 'bg-success' : 'bg-danger');
+            new bootstrap.Toast(toast[0]).show();
+        }
+
+        function toggleSpinner(show) {
+            $('#cmsSpinner').toggleClass('d-none', !show);
+            $('#cmsSaveText').toggleClass('d-none', show);
+            $('#btnSaveCms').prop('disabled', show);
+        }
+
+        function openCmsModal(id, mode) {
+            $.get(`/Admin/CmsPage/CreateEdit/${id}?mode=${mode}`, function (html) {
+                $('#cmsModalContent').html(html);
+                $('#cmsModal').modal('show');
+            });
+        }
+
+        $(document).on('submit', '#cmsForm', function (e) {
+
+            // ✅ PREVENT accidental submit
+            if (!$('#btnSaveCms').is(':focus')) {
+                return false;
+            }
+
+            e.preventDefault();
+            toggleSpinner(true);
+
+            const fd = new FormData(this);
+            fd.set('Slug', $('#Slug').val());
+            fd.set('Title', $('#Slug option:selected').text());
+
+            $.ajax({
+                url: '/Admin/CmsPage/Save',
+                type: 'POST',
+                data: fd,
+                processData: false,
+                contentType: false,
+                headers: {
+                    'RequestVerificationToken':
+                        $('input[name="__RequestVerificationToken"]').val()
+                },
+                success: function (res) {
+                    if (res === true || res.success === true) {
+                        showToast('CMS page saved successfully');
+                        $('#cmsModal').modal('hide');
+                        setTimeout(() => location.reload(), 800);
+                    } else {
+                        $('#cmsModalContent').html(res);
+                        showToast('Please fix validation errors', false);
+                    }
+                },
+                error: function () {
+                    showToast('Error while saving CMS page', false);
+                },
+                complete: function () {
+                    toggleSpinner(false);
+                }
+            });
+        });
+
+        function deleteCms(id) {
+            if (!confirm('Delete this CMS page?')) return;
+
+            $.post('/Admin/CmsPage/DeleteConfirmed', { id }, function () {
+                showToast('CMS page deleted successfully');
+                setTimeout(() => location.reload(), 600);
+            });
+        }
+
+    </script>
+}

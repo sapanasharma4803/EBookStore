@@ -1,0 +1,127 @@
+﻿@model IEnumerable<EBookStore.Web.Models.WebsiteSettings>
+@{
+    ViewData["Title"] = "Website Settings";
+    int total = ViewBag.Total;
+    int page = ViewBag.Page;
+    int pageSize = ViewBag.PageSize;
+    int totalPages = (int)Math.Ceiling(total / (double)pageSize);
+}
+
+<div class="row">
+    <div class="col-xxl-12 mb-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title m-0">Website Settings</h5>
+                @* <button class="btn btn-primary" onclick="openWebsiteSettingModal(0,'edit')">Add New Setting</button> *@
+            </div>
+
+            <div class="card-body">
+                <form method="get">
+                    <div class="input-group">
+                        <input type="text" name="search" value="@ViewBag.Search" class="form-control" placeholder="Search by Business Name or Store Name" />
+                        <button class="btn btn-primary">Search</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card-datatable table-responsive">
+                <table class="table table-border-top-0">
+                    <thead>
+                        <tr>
+                            <th>Business Name</th>
+                            <th>Store Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Address</th>
+                            <th class="cell-fit">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Any())
+                        {
+                            foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>@item.BusinessName</td>
+                                    <td>@item.StoreName</td>
+                                    <td>@item.ToEmail</td>
+                                    <td>@item.PhoneNumber</td>
+                                    <td>@item.Address</td>
+                                    <td>
+                                        <div class="dropdown">
+                                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">Action</button>
+                                            <ul class="dropdown-menu">
+                                                <li><a class="dropdown-item" href="javascript:void(0)" onclick="openWebsiteSettingModal(@item.Id,'view')">View</a></li>
+                                                <li><a class="dropdown-item" href="javascript:void(0)" onclick="openWebsiteSettingModal(@item.Id,'edit')">Edit</a></li>                                                
+                                            </ul>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="6" class="text-center"><div class="alert alert-warning m-0">No records found.</div></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (totalPages > 1)
+            {
+                <div class="card-footer">
+                    <nav>
+                        <ul class="pagination justify-content-end">
+                            @for (int i = ViewBag.StartPage; i <= ViewBag.EndPage; i++)
+                            {
+                                <li class="page-item @(i == page ? "active" : "")">
+                                    <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-search="@ViewBag.Search">@i</a>
+                                </li>
+                            }
+                        </ul>
+                    </nav>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="websiteSettingModal" tabindex="-1"></div>
+
+@section PageScripts {
+    <script>
+        function openWebsiteSettingModal(id, mode) {
+            $.get('/Admin/WebsiteSetting/CreateEdit', { id: id, mode: mode }, function (data) {
+                $('#websiteSettingModal').html(data);
+                $('#websiteSettingModal').modal('show');
+            });
+        }
+
+        $(document).on('submit', '#websiteSettingForm', function (e) {
+            e.preventDefault();
+            var form = $(this);
+            if (!form.valid()) return false;
+
+            var btn = form.find('button[type="submit"]');
+            btn.prop('disabled', true);
+
+            $.post(form.attr('action'), form.serialize(), function (res) {
+                if (res && res.success === true) {
+                    $('#websiteSettingModal').modal('hide');
+                    location.reload();
+                } else {
+                    $('#websiteSettingModal').html(res);
+                }
+            }).always(function () { btn.prop('disabled', false); });
+
+            return false;
+        });
+
+        function deleteWebsiteSetting(id) {
+            if (!confirm('Are you sure you want to delete this data?')) return;
+            $.post('/Admin/WebsiteSetting/DeleteConfirmed', { id: id }, function () { location.reload(); });
+        }
+    </script>
+}

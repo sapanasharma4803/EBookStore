@@ -78,7 +78,7 @@ namespace EBookStore.Web.Controllers.Api
             {
                 query = query.Where(b =>
                     b.Title.Contains(search) ||
-                    b.Author!.Contains(search) ||
+                    b.Author.name!.Contains(search) ||
                     b.ISBN!.Contains(search));
             }
 
@@ -92,7 +92,7 @@ namespace EBookStore.Web.Controllers.Api
                 Id = b.Id,
                 Title = b.Title,
                 Slug = b.Slug,
-                Author = b.Author,
+                Author = b.Author.name,
                 Rating = b.Rating,
                 Price = b.Prices.Where(p => p.IsActive).Select(p => (decimal?)p.Price).FirstOrDefault(),
                 SalePrice = b.Prices.Where(p => p.IsActive).Select(p => (decimal?)p.SalePrice).FirstOrDefault(),
@@ -112,6 +112,7 @@ namespace EBookStore.Web.Controllers.Api
                     Id = s.Id,
                     Name = s.Name,
                     Slug = s.Name.Replace(" ", "-").ToLower(),
+                    StateMap = s.StateMap,
                     BookCount = _context.BookStates.Count(bs => bs.StateId == s.Id)
                 })
                 .OrderBy(s => s.Name)
@@ -137,12 +138,11 @@ namespace EBookStore.Web.Controllers.Api
                     SKU = b.SKU!,
                     Title = b.Title,
                     Description = b.Description,
-                    Author = b.Author,
+                    Author = b.Author.name,
                     ISBN = b.ISBN,
                     Language = b.Language,
                     PageCount = b.PageCount,
                     Rating = b.Rating,
-                    TotalReview = b.TotalReview,
                     Slug = b.Slug,
 
                     Images = b.Images
@@ -205,7 +205,7 @@ namespace EBookStore.Web.Controllers.Api
                     Id = b.Id,
                     Title = b.Title,
                     Slug = b.Slug,
-                    Author = b.Author,
+                    Author = b.Author.name,
                     Rating = b.Rating,
 
                     // ✅ SAME LOGIC AS GetBooks
@@ -236,7 +236,7 @@ namespace EBookStore.Web.Controllers.Api
             var popularAuthors = await _context.Books
                 .AsNoTracking()
                 .Where(b => b.IsActive)
-                .GroupBy(b => b.Author)
+                .GroupBy(b => b.Author.name)
                 .Select(g => new
                 {
                     Author = g.Key,
@@ -254,13 +254,13 @@ namespace EBookStore.Web.Controllers.Api
             foreach (var author in popularAuthors)
             {
                 var book = await _context.Books
-                    .Where(b => b.IsActive && b.Author == author.Author)
+                    .Where(b => b.IsActive && b.Author.name == author.Author)
                     .Select(b => new BookListDto
                     {
                         Id = b.Id,
                         Title = b.Title,
                         Slug = b.Slug,
-                        Author = b.Author,
+                        Author = b.Author.name,
                         Rating = b.Rating,
                         Price = b.Prices.Where(p => p.IsActive).Select(p => (decimal?)p.Price).FirstOrDefault(),
                         SalePrice = b.Prices.Where(p => p.IsActive).Select(p => (decimal?)p.SalePrice).FirstOrDefault(),
@@ -292,7 +292,7 @@ namespace EBookStore.Web.Controllers.Api
                     Id = b.Id,
                     Title = b.Title,
                     Slug = b.Slug,
-                    Author = b.Author,
+                    Author = b.Author.name,
                     Rating = b.Rating,
                     Price = b.Prices.Where(p => p.IsActive).Select(p => (decimal?)p.Price).FirstOrDefault(),
                     SalePrice = b.Prices.Where(p => p.IsActive).Select(p => (decimal?)p.SalePrice).FirstOrDefault(),
@@ -319,7 +319,7 @@ namespace EBookStore.Web.Controllers.Api
                     Id = b.Id,
                     Title = b.Title,
                     Slug = b.Slug,
-                    Author = b.Author,
+                    Author = b.Author.name,
                     Rating = b.Rating,
                     Price = b.Prices.Where(p => p.IsActive).Select(p => (decimal?)p.Price).FirstOrDefault(),
                     SalePrice = b.Prices.Where(p => p.IsActive).Select(p => (decimal?)p.SalePrice).FirstOrDefault(),

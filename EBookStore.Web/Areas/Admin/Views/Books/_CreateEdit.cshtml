@@ -1,0 +1,310 @@
+﻿@using EBookStore.Web.Models.Enum
+@model EBookStore.Web.DTOs.BookDto
+
+@{
+    string mode = (ViewBag.Mode?.ToString() ?? "edit").ToLower();
+    bool isView = mode == "view";
+    bool isAdd = Model.Id == 0 && !isView;
+}
+
+<div class="modal-content d-flex flex-column" style="max-height:92vh;">
+
+    <!-- HEADER -->
+    <div class="modal-header px-4 py-3">
+        <h5 class="modal-title fw-semibold">
+            @(isAdd ? "Add Book" : isView ? "View Book" : "Edit Book")
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+
+    <!-- BODY -->
+    <div class="modal-body overflow-auto px-4">
+        <form id="bookForm" enctype="multipart/form-data">
+            <div asp-validation-summary="All" class="text-danger small mb-2"></div>
+            <input type="hidden" name="Id" value="@Model.Id" />
+
+            <!-- Title / SKU -->
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label fw-semibold">Title</label>
+                    <input name="Title" value="@Model.Title" class="form-control" @(isView ? "disabled" : "") />
+                    <span asp-validation-for="Title" class="text-danger small"></span>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label fw-semibold">SKU</label>
+                    <input name="SKU" value="@Model.SKU" class="form-control" @(isView ? "disabled" : "") />
+                    <span asp-validation-for="SKU" class="text-danger small"></span>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label class="form-label fw-semibold">ISBN</label>
+                    <input name="ISBN" value="@Model.ISBN" class="form-control" @(isView ? "disabled" : "") />
+                </div>
+            </div>
+
+            <!-- Author / Categories -->
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label fw-semibold">Author</label>
+                    <select name="AuthorId" class="form-select select2" @(isView ? "disabled" : "")>
+                        <option value="">-- Select Author --</option>
+                        @foreach (SelectListItem a in ViewBag.Authors)
+                        {
+                            <option value="@a.Value" selected="@(a.Value == Model.AuthorId.ToString())">@a.Text</option>
+                        }
+                    </select>
+                    <span asp-validation-for="AuthorId" class="text-danger small"></span>
+                </div>
+
+                <div class="col-md-6 mb-3">
+                    <label class="form-label fw-semibold">Categories</label>
+                    <div class="border rounded p-2 bg-light" style="max-height:260px;overflow:auto">
+                        @foreach (var parent in ViewBag.CategoryTree)
+                        {
+                            <div class="mb-2">
+                                <div class="form-check fw-semibold">
+                                    <input type="checkbox" class="form-check-input cat-parent"
+                                           value="@parent.Id"
+                                           name="CategoryIds"
+                                           @(Model.CategoryIds.Contains(parent.Id) ? "checked" : "") />
+                                    <label class="form-check-label">@parent.Name</label>
+                                </div>
+
+                                <div class="ms-4">
+                                    @foreach (var child in parent.Children)
+                                    {
+                                        <div class="form-check">
+                                            <input type="checkbox" class="form-check-input cat-child"
+                                                   data-parent="@parent.Id"
+                                                   value="@child.Id"
+                                                   name="CategoryIds"
+                                                   @(Model.CategoryIds.Contains(child.Id) ? "checked" : "") />
+                                            <label class="form-check-label small">@child.Name</label>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <span asp-validation-for="CategoryIds" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <!-- Description -->
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Description</label>
+                <textarea name="Description" rows="3" class="form-control" @(isView ? "disabled" : "")>
+@Model.Description</textarea>
+            </div>
+
+            <!-- Edition / Language / Rating -->
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label>Edition</label>
+                    <input name="Edition" value="@Model.Edition" class="form-control" />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label>Language</label>
+                    <input name="Language" value="@Model.Language" class="form-control" />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label>Rating</label>
+                    <input name="Rating"
+                           value="@(Model.Rating?.ToString("0.00"))"
+                           class="form-control" />
+                </div>
+            </div>
+
+            <!-- Published -->
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label>Published On</label>
+                    <input type="date" name="PublishedOn"
+                           value="@(Model.PublishedOn?.ToString("yyyy-MM-dd"))"
+                           class="form-control" />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label>Published Year</label>
+                    <input name="PublishedYear" value="@Model.PublishedYear" class="form-control" />
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label>Weight (grams)</label>
+                    <input name="WeightInGrams"
+                           value="@(Model.WeightInGrams?.ToString("0.00"))"
+                           class="form-control" />
+                </div>
+            </div>
+
+            <!-- PRICES -->
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Prices</label>
+                <table class="table table-bordered table-sm" id="pricesTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Format</th>
+                            <th>Currency</th>
+                            <th>Price</th>
+                            <th>Sale Price</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Prices != null)
+                        {
+                            for (int i = 0; i < Model.Prices.Count; i++)
+                            {
+                            <tr>
+                                    <td>
+                                        @Html.DropDownList(
+                                        $"Prices[{i}].BookType",
+                                                                new SelectList(
+                                                                Enum.GetValues(typeof(FormatType))
+                                                                .Cast<FormatType>()
+                                                                .Where(x => x != FormatType.None)
+                                                                .Select(x => new
+                                                                {
+                                                                    Id = (int)x,
+                                                                    Name = x.ToString()
+                                                                }),
+                                                                "Id",
+                                                                "Name",
+                                                                Model.Prices[i].BookType.HasValue
+                                                                ? (int?)Model.Prices[i].BookType.Value
+                                                                : null
+                                                                ),
+                                                                "-- Select --",
+                                                                new { @class = "form-select form-select-sm" }
+                                                                )
+                                <span asp-validation-for="Prices[@i].BookType" class="text-danger small"></span>
+                                                            </td>
+                            <td>
+                                @Html.DropDownList(
+                                                                $"Prices[{i}].Currency",
+                                                                new SelectList(Enum.GetValues(typeof(Currency))
+                                                                .Cast<Currency>()
+                                                                .Select(x => new { Id = (int)x, Name = x.ToString() }),
+                                                                "Id", "Name", Model.Prices[i].Currency),
+                                                                new { @class = "form-select form-select-sm" })
+                                <span asp-validation-for="Prices[@i].Currency" class="text-danger small"></span>
+                                                            </td>
+                            <td>
+                                <input type="number" step="0.01"
+                                       name="Prices[@i].Price"
+                                       value="@Model.Prices[i].Price"
+                                       class="form-control form-control-sm" />
+                                <span asp-validation-for="Prices[@i].Price" class="text-danger small"></span>
+                            </td>
+                            <td>
+                                <input type="number" step="0.01"
+                                       name="Prices[@i].SalePrice"
+                                       value="@Model.Prices[i].SalePrice"
+                                       class="form-control form-control-sm" />
+                            </td>
+                            <td class="text-center">
+                                <button type="button" class="btn btn-sm btn-danger remove-price">✕</button>
+                            </td>
+                        </tr>
+                                                }
+                                                }
+                    </tbody>
+                </table>
+                <span asp-validation-for="Prices" class="text-danger small"></span>
+                <button type="button" id="addPriceRow"
+                        class="btn btn-sm btn-outline-primary">
+                    + Add Price
+                </button>
+            </div>
+
+            <!-- Tags -->
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Tags</label>
+                <input type="text"
+                       name="TagsRaw"
+                       value="@string.Join(",", Model.Tags)"
+                       class="form-control"
+                       placeholder="Comma separated tags" />
+            </div>
+
+            <!-- Banner -->
+            @if (!isView)
+            {
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">Banner Image</label>
+                    <input type="file" id="bannerInput" name="BannerImage" class="form-control" />
+                    <img id="bannerPreview"
+                         src="@Model.BannerImageUrl"
+                         class="img-thumbnail mt-2"
+                         style="max-height:160px;@(string.IsNullOrEmpty(Model.BannerImageUrl) ? "display:none" : "")" />
+                </div>
+            }
+        </form>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="modal-footer px-4">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+        @if (!isView)
+        {
+            <button type="button" class="btn btn-primary" id="btnSaveBook">Save</button>
+        }
+    </div>
+</div>
+
+<script>
+    $(document).on('click', '#addPriceRow', function () {
+        let index = $('#pricesTable tbody tr').length;
+
+        let row = `
+        <tr>
+            <td>
+                <select name="Prices[${index}].BookType" class="form-select form-select-sm">
+                    <option value="">-- Select --</option>
+                    <option value="1">EbookDownload</option>
+                    <option value="2">EbookReadOnline</option>
+                    <option value="3">Physical</option>
+                </select>
+            </td>
+            <td>
+                <select name="Prices[${index}].Currency" class="form-select form-select-sm">
+                    <option value="1">INR</option>
+                    <option value="2">USD</option>
+                </select>
+            </td>
+            <td><input type="number" step="0.01" name="Prices[${index}].Price" class="form-control form-control-sm" /></td>
+            <td><input type="number" step="0.01" name="Prices[${index}].SalePrice" class="form-control form-control-sm" /></td>
+            <td class="text-center">
+                <button type="button" class="btn btn-sm btn-danger remove-price">✕</button>
+            </td>
+        </tr>`;
+        $('#pricesTable tbody').append(row);
+    });
+
+    $(document).on('click', '.remove-price', function () {
+        $(this).closest('tr').remove();
+
+        $('#pricesTable tbody tr').each(function (i) {
+            $(this).find('select,input').each(function () {
+                let name = $(this).attr('name');
+                if (name) $(this).attr('name', name.replace(/\[\d+\]/, `[${i}]`));
+            });
+        });
+    });
+
+    $('#bannerInput').on('change', function () {
+        const file = this.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = e => $('#bannerPreview').attr('src', e.target.result).show();
+        reader.readAsDataURL(file);
+    });
+
+    $(document).on('change', '.cat-parent', function () {
+        const pid = this.value;
+        $(`.cat-child[data-parent='${pid}']`).prop('checked', this.checked);
+    });
+
+    $(document).on('change', '.cat-child', function () {
+        const pid = $(this).data('parent');
+        const anyChecked = $(`.cat-child[data-parent='${pid}']:checked`).length > 0;
+        $(`.cat-parent[value='${pid}']`).prop('checked', anyChecked);
+    });
+</script>

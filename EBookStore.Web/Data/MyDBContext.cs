@@ -1,5 +1,6 @@
 ﻿using EBookStore.Web.DTOs;
 using EBookStore.Web.Models;
+using EBookStore.Web.Models.ViewModels;
 using Microsoft.EntityFrameworkCore;
 using System.Data;
 
@@ -7,13 +8,10 @@ namespace EBookStore.Web.Data
 {
     public class MyDBContext : DbContext
     {
-        public MyDBContext(DbContextOptions<MyDBContext> options) : base(options)
-        {
-
-        }
+        public MyDBContext(DbContextOptions<MyDBContext> options) : base(options) { }
 
         // Admin User
-        public DbSet<AdminUser> adminUser { get; set; } // Main Admin
+        public DbSet<AdminUser> adminUser { get; set; }
         public DbSet<AdminUserAddress> adminUserAddress { get; set; }
 
         public DbSet<Role> Roles { get; set; }
@@ -27,27 +25,27 @@ namespace EBookStore.Web.Data
         public DbSet<BookPrice> BookPrices { get; set; }
         public DbSet<BookState> BookStates { get; set; }
         public DbSet<BookImage> BookImages { get; set; }
-        public DbSet<States> States { get; set; }
-        
+        public DbSet<States> States { get; set; }        
+
         // Customer Related
         public DbSet<Customer> Customers { get; set; }
         public DbSet<CustomerCredential> CustomerCredentials { get; set; }
         public DbSet<CustomerAddress> CustomerAddresses { get; set; }
+        public DbSet<CustomerDeliveryAddress> CustomerDeliveryAddresses { get; set; }
 
         // Order Related
         public DbSet<CartItem> cartitem { get; set; }
         public DbSet<Transaction> Transactions { get; set; }
         public DbSet<OrderItem> OrderItems { get; set; }
-        
+
         // Website Related
         public DbSet<WebsiteSettings> WebsiteSettings { get; set; }
         public DbSet<WebsiteContent> WebsiteContents { get; set; }
-        
         public DbSet<SocialLink> SocialLinks { get; set; }
         public DbSet<MessageTemplate> MessageTemplates { get; set; }
         public DbSet<Country> Countries { get; set; }
 
-        //Front end related
+        // Frontend Related
         public DbSet<Menu> Menus { get; set; }
         public DbSet<cms_pages> CmsPages { get; set; }
         public DbSet<cms_video_pages> cms_video_pages { get; set; }
@@ -62,27 +60,29 @@ namespace EBookStore.Web.Data
         public DbSet<Certification> certifications { get; set; }
         public DbSet<CertificationImage> certification_images { get; set; }
         public DbSet<FaqDto> faqs { get; set; }
+        public DbSet<Author> authors { get; set; }
+        public DbSet<RecommendationDto> recommendations { get; set; }
 
-        //Recommendation list
-        public DbSet<RecommendationDto> recommendations {  get; set; }
-
-        //Cart, Wish list and Checkout       
+        // Cart, Wishlist, Checkout       
         public DbSet<Wishlist> wishlist { get; set; }
         public DbSet<Orders> Orders { get; set; }
         public DbSet<Order_Items> Order_Items { get; set; }
+
+        public DbSet<AdminPasswordHistory> AdminPasswordHistories { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
 
+            // Admin
             modelBuilder.Entity<AdminUser>().ToTable("adminuser");
             modelBuilder.Entity<AdminUserAddress>().ToTable("adminuseraddresses");
-
+            modelBuilder.Entity<AdminPasswordHistory>().ToTable("adminpasswordhistory");
             modelBuilder.Entity<Role>().ToTable("role");
             modelBuilder.Entity<UserRole>().ToTable("userrole");
 
+            // Books
             modelBuilder.Entity<Book>().ToTable("book");
-            //modelBuilder.Entity<Category>().ToTable("category");
             modelBuilder.Entity<Category>()
                         .HasOne(c => c.ParentCategory)
                         .WithMany(c => c.Children)
@@ -95,30 +95,62 @@ namespace EBookStore.Web.Data
             modelBuilder.Entity<BookState>().ToTable("bookstate");
             modelBuilder.Entity<BookPrice>().ToTable("bookprice");
             modelBuilder.Entity<BookImage>().ToTable("bookimage");
-            
+
+            modelBuilder.Entity<BookTag>()
+            .HasIndex(t => t.Name)
+            .IsUnique();
+
+            modelBuilder.Entity<BookTag>()
+            .ToTable("booktag")
+            .HasOne(t => t.Book)
+            .WithMany(b => b.Tags)
+            .HasForeignKey(t => t.BookId)   // ✅ CORRECT
+            .OnDelete(DeleteBehavior.Cascade);
+
+            // Customers
             modelBuilder.Entity<Customer>().ToTable("customer");
             modelBuilder.Entity<CustomerCredential>().ToTable("customercredential");
             modelBuilder.Entity<CustomerAddress>().ToTable("customeraddress");
+            modelBuilder.Entity<CustomerDeliveryAddress>(entity =>
+            {
+                entity.ToTable("customerdeliveryaddresses");
 
+                entity.HasOne(a => a.Customer)
+                      .WithMany(c => c.customerdeliveryaddresses)
+                      .HasForeignKey(a => a.CustomerId)
+                      .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            // Orders
             modelBuilder.Entity<CartItem>().ToTable("cartitem");
             modelBuilder.Entity<Transaction>().ToTable("transaction");
-            modelBuilder.Entity<OrderItem>().ToTable("orderitem"); 
+            modelBuilder.Entity<OrderItem>().ToTable("orderitem");
 
+            // Website
             modelBuilder.Entity<WebsiteSettings>().ToTable("websitesettings");
             modelBuilder.Entity<WebsiteContent>().ToTable("websitecontent");
             modelBuilder.Entity<SocialLink>().ToTable("sociallink");
             modelBuilder.Entity<Country>().ToTable("country");
-            modelBuilder.Entity<MessageTemplate>().ToTable("messagetemplate");            
-            modelBuilder.Entity<Menu>().ToTable("menu");            
+            modelBuilder.Entity<MessageTemplate>().ToTable("messagetemplate");
+            modelBuilder.Entity<Menu>().ToTable("menu");
             modelBuilder.Entity<cms_pages>().ToTable("cms_pages");
             modelBuilder.Entity<cms_video_pages>().ToTable("cms_video_pages");
-            
-            modelBuilder.Entity<cms_videos>()
-            .HasOne(v => v.cms_video_pages)
-            .WithMany(p => p.cms_videos)
-            .HasForeignKey(v => v.video_page_id)
-            .HasPrincipalKey(p => p.video_page_id);
+            modelBuilder.Entity<cms_videos>().ToTable("cms_videos");
 
+            // cms_video_pages
+            modelBuilder.Entity<cms_video_pages>()
+            .HasMany(p => p.cms_videos)
+            .WithOne()  // no navigation property in cms_videos
+            .HasForeignKey(v => v.video_page_id)
+            .OnDelete(DeleteBehavior.Cascade);
+
+            // cms_videos
+            modelBuilder.Entity<cms_videos>(entity =>
+            {
+                entity.HasKey(e => e.video_id);
+            });
+
+            // Bulk/Other DTOs
             modelBuilder.Entity<BulkOrderDto>().ToTable("bulk_orders");
             modelBuilder.Entity<LibraryLicenseDto>().ToTable("library_licensing");
             modelBuilder.Entity<AcademicPartnerDto>().ToTable("academic_partnership");
@@ -126,60 +158,80 @@ namespace EBookStore.Web.Data
             modelBuilder.Entity<UserSupportDto>().ToTable("user_support");
             modelBuilder.Entity<RequestQuoteDto>().ToTable("request_quote");
 
-            modelBuilder.Entity<Certification>(entity =>
-            {
-                entity.ToTable("certifications");
-                entity.HasKey(e => e.id);
-            });
-
-            modelBuilder.Entity<CertificationImage>(entity =>
-            {
-                entity.ToTable("certification_images");
-                entity.HasKey(e => e.id);
-
-                // 🔥 EXPLICIT FK MAPPING
-                entity.Property(e => e.certification_id)
-                      .HasColumnName("certification_id");
-
-                entity.HasOne(e => e.certification)
-                      .WithMany(c => c.certification_images)
-                      .HasForeignKey(e => e.certification_id)
-                      .OnDelete(DeleteBehavior.Cascade);
-            });
+            // Certification
+            modelBuilder.Entity<Certification>().ToTable("certifications").HasKey(e => e.id);
+            modelBuilder.Entity<CertificationImage>().ToTable("certification_images").HasKey(e => e.id);
+            modelBuilder.Entity<CertificationImage>()
+                        .HasOne(e => e.certification)
+                        .WithMany(c => c.certification_images)
+                        .HasForeignKey(e => e.certification_id)
+                        .OnDelete(DeleteBehavior.Cascade);
 
             modelBuilder.Entity<FaqDto>().ToTable("faqs");
-
+            modelBuilder.Entity<Author>().ToTable("authors");
             modelBuilder.Entity<RecommendationDto>().ToTable("recommendations");
 
+            // Wishlist
             modelBuilder.Entity<Wishlist>()
-            .HasOne(w => w.Book)
-            .WithMany()
-            .HasForeignKey(w => w.book_id);
+                        .HasOne(w => w.Book)
+                        .WithMany()
+                        .HasForeignKey(w => w.book_id);
+
+            // Orders
+            modelBuilder.Entity<Orders>()
+                        .Property(o => o.status)
+                        .HasConversion<string>()
+                        .HasMaxLength(20);
 
             modelBuilder.Entity<Orders>()
-            .HasMany(o => o.items)
-            .WithOne(i => i.order)
-            .HasForeignKey(i => i.order_id)
-            .OnDelete(DeleteBehavior.Cascade);
+                        .HasOne(o => o.Customer)
+                        .WithMany()
+                        .HasForeignKey(o => o.user_id)
+                        .OnDelete(DeleteBehavior.Restrict);
 
-            // Seed default data for WebsiteSettings // Seed Data
+            modelBuilder.Entity<Orders>()
+                        .HasMany(o => o.items)
+                        .WithOne(i => i.order)
+                        .HasForeignKey(i => i.order_id)
+                        .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<Order_Items>()
+                        .HasOne(i => i.book)
+                        .WithMany()
+                        .HasForeignKey(i => i.book_id)
+                        .HasPrincipalKey(b => b.Id)
+                        .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Book>(entity =>
+            {
+                entity.ToTable("book");
+
+                // Configure foreign key to Author
+                entity.HasOne(b => b.Author)
+                      .WithMany(a => a.Books)   // Make sure Author has ICollection<Book> Books
+                      .HasForeignKey(b => b.AuthorId)
+                      .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            // Seed default data for WebsiteSettings
             modelBuilder.Entity<WebsiteSettings>().HasData(
-                    new WebsiteSettings
-                    {
-                        Id = 1, // Make sure to set a valid ID for the seed data
-                        ToEmail = "info@indiastatpublications.com",
-                        FromEmail = "info@indiastatpublications.com",
-                        GeneralEmail = "info@indiastatpublications.com",
-                        Logo = "",
-                        Favicon = "",
-                        BusinessName = "indiastatpublications",
-                        StoreURL = "https://www.indiastatpublications.com/",
-                        StoreName = "indiastatpublications",
-                        PhoneNumber = "+1234567890",
-                        Address = "123 Example St, Example City, EX 12345",
-                        RegistrationNumber = "123456789",
-                        GoogleAnalyticsCode = ""
-                    });
+                new WebsiteSettings
+                {
+                    Id = 1,
+                    ToEmail = "info@indiastatpublications.com",
+                    FromEmail = "info@indiastatpublications.com",
+                    GeneralEmail = "info@indiastatpublications.com",
+                    Logo = "",
+                    Favicon = "",
+                    BusinessName = "indiastatpublications",
+                    StoreURL = "https://www.indiastatpublications.com/",
+                    StoreName = "indiastatpublications",
+                    PhoneNumber = "+1234567890",
+                    Address = "123 Example St, Example City, EX 12345",
+                    RegistrationNumber = "123456789",
+                    GoogleAnalyticsCode = ""
+                }
+            );
         }
     }
 }

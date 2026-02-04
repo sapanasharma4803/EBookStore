@@ -98,7 +98,7 @@ namespace EBookStore.Web.Controllers.Api
                         i.quantity,
                         i.price,
                         BookName = book?.Title ?? "Unknown",
-                        Author = book?.Author ?? "Unknown",
+                        Author = book?.Author.name ?? "Unknown",
                         Format = book?.BookCategories
                                     .Select(bc => bc.Category.Name)
                                     .FirstOrDefault() ?? "Print Books",

@@ -1,0 +1,106 @@
+﻿@using EBookStore.Web.DTOs
+@using EBookStore.Web.Models.Enum
+@model IEnumerable<SalesReportDto>
+@{
+    ViewData["Title"] = "Sales Report";
+    int total = ViewBag.Total;
+    int page = ViewBag.Page;
+    int pageSize = ViewBag.PageSize;
+    int totalPages = (int)Math.Ceiling(total / (double)pageSize);
+}
+<div class="card">
+    <div class="card-header d-flex justify-content-between">
+        <h5>Sales Report</h5>
+        <a asp-area="Admin"
+           asp-controller="SalesReport"
+           asp-action="ExportExcel"
+           asp-route-fromDate="@ViewBag.FromDate"
+           asp-route-toDate="@ViewBag.ToDate"
+           asp-route-orderStatus="@ViewBag.OrderStatus"
+           asp-route-paymentMethod="@ViewBag.PaymentMethod"
+           asp-route-customer="@ViewBag.Customer"
+           class="btn btn-success">
+            Export Excel
+        </a>
+    </div>
+
+    <div class="card-body">
+        <form method="get" asp-area="Admin" asp-controller="SalesReport" asp-action="Index" class="row g-2 mb-3">
+            <div class="col-md-3">
+                <input type="date" name="fromDate" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <input type="date" name="toDate" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <select name="orderStatus" class="form-select">
+                    <option value="">Order Status</option>
+                    @foreach (OrderStatus status in Enum.GetValues(typeof(OrderStatus)))
+                    {
+                        <option value="@status"
+                                selected="@(ViewBag.OrderStatus?.ToString() == status.ToString())">
+                            @status
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <button class="btn btn-primary w-100">Filter</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-border-top-0">
+            <thead>
+                <tr>
+                    <th>Order #</th>
+                    <th>Date</th>
+                    <th>Customer</th>
+                    <th>Book</th>
+                    <th>Qty</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Any())
+                {
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>@item.OrderId</td>
+                            <td>@item.OrderDate.ToString("dd-MMM-yyyy")</td>
+                            <td>@item.CustomerName</td>
+                            <td>@item.BookTitle</td>
+                            <td>@item.Quantity</td>
+                            <td>₹@item.TotalAmount</td>
+                            <td>@item.OrderStatus</td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="10" class="text-center"><div class="alert alert-warning m-0">No records found.</div></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (totalPages > 1)
+    {
+        <div class="card-footer">
+            <nav>
+                <ul class="pagination justify-content-end">
+                    @for (int i = ViewBag.StartPage; i <= ViewBag.EndPage; i++)
+                    {
+                        <li class="page-item @(i == page ? "active" : "")">
+                            <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-search="@ViewBag.Search">@i</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        </div>
+    }
+</div>

@@ -105,13 +105,13 @@ namespace EBookStore.Web.Controllers.Api
             var securityKey = new SymmetricSecurityKey(keyBytes);
             var credentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256);
 
-        var claims = new List<Claim>
-        {
-            new Claim(JwtRegisteredClaimNames.Sub, customer.CustomerId.ToString()),
-            new Claim(JwtRegisteredClaimNames.Name, customer.CustomerName ?? ""),
-            new Claim(JwtRegisteredClaimNames.Email, customer.CustomerEmail ?? ""),
-            new Claim("customerType", customer.CustomerType.ToString())
-        };
+            var claims = new List<Claim>
+            {
+                new Claim(JwtRegisteredClaimNames.Sub, customer.CustomerId.ToString()),
+                new Claim(JwtRegisteredClaimNames.Name, customer.CustomerName ?? ""),
+                new Claim(JwtRegisteredClaimNames.Email, customer.CustomerEmail ?? ""),
+                new Claim("customerType", customer.CustomerType.ToString())
+            };
 
             var expires = DateTime.UtcNow.AddMinutes(
                 Convert.ToInt32(jwtSettings["ExpireMinutes"]));

@@ -1,0 +1,190 @@
+﻿@model IEnumerable<EBookStore.Web.DTOs.Certification>
+@{
+    ViewData["Title"] = "Certifications";
+    int total = ViewBag.Total;
+    int page = ViewBag.Page;
+    int pageSize = ViewBag.PageSize;
+    int totalPages = (int)Math.Ceiling(total / (double)pageSize);
+}
+
+<div class="row">
+    <div class="col-xxl-12 mb-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title m-0">Certifications</h5>
+                <button class="btn btn-primary" onclick="openCertificationModal(0,'edit')">Add New Certification</button>
+            </div>
+
+            <div class="card-body">
+                <form method="get">
+                    <div class="input-group">
+                        <input type="text" name="search" value="@ViewBag.Search" class="form-control" placeholder="Search by Title" />
+                        <button class="btn btn-primary">Search</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card-datatable table-responsive">
+                <table class="table table-border-top-0">
+                    <thead>
+                        <tr>
+                            <th>Title</th>
+                            <th>Description</th>
+                            <th>Images</th>
+                            <th>Status</th>
+                            <th class="cell-fit">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Any())
+                        {
+                            foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>@item.title</td>
+                                    <td>@item.description</td>
+                                    <td>
+                                        @if (item.certification_images != null && item.certification_images.Any())
+                                        {
+                                            foreach (var img in item.certification_images.OrderBy(i => i.display_order))
+                                            {
+                                                <img src="@img.image_url" alt="Image" style="height:40px; margin-right:5px;" />
+                                            }
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input status-switch" type="checkbox"
+                                                   id="statusSwitch_@item.id"
+                                                   data-id="@item.id"
+                                                   @(item.is_active == 1 ? "checked" : "")>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="dropdown">
+                                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown">Action</button>
+                                            <ul class="dropdown-menu">
+                                                <li><a class="dropdown-item" href="javascript:void(0)" onclick="openCertificationModal(@item.id,'view')">View</a></li>
+                                                <li><a class="dropdown-item" href="javascript:void(0)" onclick="openCertificationModal(@item.id,'edit')">Edit</a></li>
+                                                <li><a class="dropdown-item text-danger" href="javascript:void(0)" onclick="deleteCertification(@item.id)">Delete</a></li>
+                                            </ul>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center"><div class="alert alert-warning m-0">No records found.</div></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (totalPages > 1)
+            {
+                <div class="card-footer">
+                    <nav>
+                        <ul class="pagination justify-content-end">
+                            @for (int i = ViewBag.StartPage; i <= ViewBag.EndPage; i++)
+                            {
+                                <li class="page-item @(i == page ? "active" : "")">
+                                    <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-search="@ViewBag.Search">@i</a>
+                                </li>
+                            }
+                        </ul>
+                    </nav>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="certificationModal" tabindex="-1"></div>
+
+@section PageScripts {
+    <script>
+        function openCertificationModal(id, mode) {
+            $.get('/Admin/Certification/CreateEdit', { id: id, mode: mode }, function (data) {
+                $('#certificationModal').html(data);
+                $('#certificationModal').modal('show');
+            });
+        }
+
+        $(document).off('submit', '#certificationForm')
+        .on('submit', '#certificationForm', function (e) {
+            e.preventDefault();
+
+            let form = this;
+            let btn = $(form).find('button[type="submit"]');
+            btn.prop('disabled', true);
+
+            let hasExistingImage = false;
+            let hasNewImage = false;
+
+            // Existing images (Edit case)
+            $('input[name$=".image_url"]').each(function () {
+                if ($(this).val() && $(this).val().trim() !== '') {
+                    hasExistingImage = true;
+                }
+            });
+
+            // New uploaded images
+            $('input[type="file"][name="imageFiles"]').each(function () {
+                if (this.files && this.files.length > 0) {
+                    hasNewImage = true;
+                }
+            });
+
+            if (!hasExistingImage && !hasNewImage) {
+                alert('Please upload at least one certification image.');
+                btn.prop('disabled', false);
+                return false;
+            }
+            let formData = new FormData(form);
+
+            $.ajax({
+                url: form.action,
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function (res) {
+                    if (res && res.success === true) {
+                        $('#certificationModal').modal('hide');
+                        location.reload();
+                    } else {
+                        $('#certificationModal').html(res);
+                    }
+                },
+                error: function () {
+                    alert('Something went wrong while saving.');
+                },
+                complete: function () {
+                    btn.prop('disabled', false);
+                }
+            });
+
+            return false;
+        });
+
+        $('.status-switch').change(function () {
+            var switchInput = $(this);
+            var certId = switchInput.data('id');
+
+            $.post('/Admin/Certification/ChangeStatus', { id: certId }, function (status) {
+                console.log('Status updated to ' + status);
+            }).fail(function () {
+                switchInput.prop('checked', !switchInput.prop('checked'));
+                alert('Failed to update status.');
+            });
+        });
+
+        function deleteCertification(id) {
+            if (!confirm('Are you sure you want to delete this data?')) return;
+            $.post('/Admin/Certification/DeleteConfirmed', { id: id }, function () { location.reload(); });
+        }
+    </script>
+}

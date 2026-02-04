@@ -1,0 +1,130 @@
+﻿@model EBookStore.Web.DTOs.Certification
+@{
+    bool isView = ViewBag.Mode == "view";
+}
+
+<div class="modal-dialog modal-xl">
+    <div class="modal-content">
+        <form asp-action="Save"
+              method="post"
+              enctype="multipart/form-data"
+              id="certificationForm">
+
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="id" />
+
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    @(isView ? "View Certification" : Model.id == 0 ? "Add Certification" : "Edit Certification")
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <div class="text-danger mb-2">
+                    @Html.ValidationSummary(false)
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Title <span class="text-danger">*</span></label>
+                    <input asp-for="title" class="form-control" readonly="@isView" />
+                    <span asp-validation-for="title" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Description</label>
+                    <textarea asp-for="description" class="form-control" readonly="@isView"></textarea>
+                </div>
+                <hr />
+                <h6>Certification Images</h6>
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Image</th>
+                            <th>Order</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="imageRows">
+                        @{
+                            int i = 0;
+                            foreach (var img in Model.certification_images ?? new List<EBookStore.Web.DTOs.CertificationImage>())
+                            {
+                                <tr>
+                                    <td>
+                                        <input type="hidden" name="certification_images[@i].id" value="@img.id" />
+                                        <input type="hidden" name="certification_images[@i].image_url" value="@img.image_url" />
+
+                                        <input type="file" name="imageFiles" class="form-control" />
+
+                                        @if (!string.IsNullOrEmpty(img.image_url))
+                                        {
+                                            <img src="@img.image_url" class="mt-2" style="height:60px;" />
+                                        }
+                                    </td>
+                                    <td>
+                                        <input name="certification_images[@i].display_order"
+                                               type="number"
+                                               value="@img.display_order"
+                                               class="form-control" />
+                                    </td>
+                                    <td>
+                                        @if (!isView)
+                                        {
+                                            <button type="button" class="btn btn-danger btn-sm remove-row">Remove</button>
+                                        }
+                                    </td>
+                                </tr>
+                                i++;
+                            }
+                        }
+                    </tbody>
+                </table>
+
+                @if (!isView)
+                {
+                    <button type="button" id="addImageRow" class="btn btn-outline-primary btn-sm">
+                        + Add Image
+                    </button>
+                }
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                @if (!isView)
+                {
+                    <button type="submit" class="btn btn-primary">Save</button>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Add image row
+    $(document).off('click', '#addImageRow')
+        .on('click', '#addImageRow', function () {
+
+            let index = $('#imageRows tr').length;
+
+            let row = `
+            <tr>
+                <td>
+                    <input type="file" name="imageFiles" class="form-control" />
+                </td>
+                <td>
+                    <input name="certification_images[${index}].display_order"
+                           type="number"
+                           class="form-control"
+                           value="${index + 1}" />
+                </td>
+                <td>
+                    <button type="button" class="btn btn-danger btn-sm remove-row">Remove</button>
+                </td>
+            </tr>`;
+            $('#imageRows').append(row);
+        });
+
+    // Remove row
+    $(document).on('click', '.remove-row', function () {
+        $(this).closest('tr').remove();
+    });
+</script>

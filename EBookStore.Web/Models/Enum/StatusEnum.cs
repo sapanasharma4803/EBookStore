@@ -73,4 +73,15 @@
         Billing = 1,
         Shipping = 2
     }
+
+    public enum OrderStatus
+    {
+        Pending,
+        Paid,
+        Processing,
+        Completed,
+        Shipped,
+        Cancelled,
+        Refunded
+    }
 }

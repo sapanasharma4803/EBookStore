@@ -1,0 +1,63 @@
+﻿@model EBookStore.Web.Models.WebsiteSettings
+@{
+    bool isView = ViewBag.Mode == "view";
+}
+
+<div class="modal-dialog modal-lg">
+    <div class="modal-content">
+        <form asp-action="Save" method="post" id="websiteSettingForm">
+            @Html.AntiForgeryToken()
+
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    @(isView ? "View Website Setting" : Model.Id == 0 ? "Add Website Setting" : "Edit Website Setting")
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <input type="hidden" asp-for="Id" />
+
+                <div class="mb-3">
+                    <label class="form-label">Business Name <span class="text-danger">*</span></label>
+                    <input asp-for="BusinessName" class="form-control" readonly="@isView" />
+                    <span asp-validation-for="BusinessName" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Store Name</label>
+                    <input asp-for="StoreName" class="form-control" readonly="@isView" />
+                    <span asp-validation-for="StoreName" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <input asp-for="ToEmail" class="form-control" readonly="@isView" />
+                    <span asp-validation-for="ToEmail" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Phone Number</label>
+                    <input asp-for="PhoneNumber" class="form-control" readonly="@isView" />
+                    <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Address</label>
+                    <input asp-for="Address" class="form-control" readonly="@isView" />
+                    <span asp-validation-for="Address" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                @if (!isView)
+                {
+                    <button type="submit" class="btn btn-primary">Save</button>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+<partial name="_ValidationScriptsPartial" />

@@ -1,0 +1,77 @@
+﻿@using EBookStore.Web.DTOs
+@model IEnumerable<LibraryLicenseDto>
+@{
+    ViewData["Title"] = "Licensing Report";
+    int total = ViewBag.Total;
+    int page = ViewBag.Page;
+    int pageSize = ViewBag.PageSize;
+    int totalPages = (int)Math.Ceiling(total / (double)pageSize);
+}
+<div class="card">
+    <div class="card-header d-flex justify-content-between">
+        <h5>Licensing Report</h5>
+        <a asp-action="Export"
+           asp-route-licenseType="@ViewBag.LicenseType"
+           asp-route-partner="@ViewBag.Partner"
+           asp-route-status="@ViewBag.Status"
+           asp-route-fromDate="@ViewBag.FromDate"
+           asp-route-toDate="@ViewBag.ToDate"
+           class="btn btn-success">
+            Export Excel
+        </a>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Organisation</th>
+                    <th>Designation</th>
+                    <th>Mobile Number</th>
+                    <th>Address</th>
+                    <th>Query</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Any())
+                {
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td>@item.FullName</td>
+                            <td>@item.Email</td>
+                            <td>@item.Organisation</td>
+                            <td>@item.Designation</td>
+                            <td>@item.MobileNo</td>
+                            <td>@item.Address</td>
+                            <td>₹@item.Query</td>
+                        </tr>
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="10" class="text-center"><div class="alert alert-warning m-0">No records found.</div></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (totalPages > 1)
+    {
+        <div class="card-footer">
+            <nav>
+                <ul class="pagination justify-content-end">
+                    @for (int i = ViewBag.StartPage; i <= ViewBag.EndPage; i++)
+                    {
+                        <li class="page-item @(i == page ? "active" : "")">
+                            <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-search="@ViewBag.Search">@i</a>
+                        </li>
+                    }
+                </ul>
+            </nav>
+        </div>
+    }
+</div>

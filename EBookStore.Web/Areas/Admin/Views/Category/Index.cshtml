@@ -1,155 +1,180 @@
-﻿
-@model IEnumerable<EBookStore.Web.Models.Category>
+﻿@model IEnumerable<EBookStore.Web.Models.CategoryListDto>
 
 @{
-    ViewData["Title"] = "Category";
-
+    ViewData["Title"] = "Categories";
     int total = ViewBag.Total;
     int page = ViewBag.Page;
     int pageSize = ViewBag.PageSize;
     int totalPages = (int)Math.Ceiling(total / (double)pageSize);
 }
+
 <div class="row">
     <div class="col-xxl-12 mb-6">
         <div class="card">
-            <div class="card-header d-flex align-items-center justify-content-between">
-                <h5 class="card-title m-0 me-2"> Categories</h5>
 
-                <a asp-action="Create" class="btn btn-primary">Add New Category</a>
-
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title m-0">Categories</h5>
+                <button class="btn btn-primary" onclick="openCategoryModal(0,'edit')">
+                    Add Category
+                </button>
             </div>
+
             <div class="card-body">
-                <div class="row">
-                    <div class="col-sm-12 col-md-6">
-                        <div class="dataTables_length" id="DataTables_Table_0_length">
-                         
-<form method="get">
-    <div class="input-group">
-    
- <input type="text" name="search" value="@ViewBag.Search" class="form-control" placeholder="Search by Category Name" aria-controls="DataTables_Table_0">
- 
-   @*  <select name="isActive">
-        <option value="">All</option>
-        <option value="true" @(ViewBag.IsActive == true ? "selected" : "")>Active</option>
-        <option value="false" @(ViewBag.IsActive == false ? "selected" : "")>Inactive</option>
-    </select> *@
-  
-    <button class="btn btn-secondary create-new btn-primary" tabindex="0" aria-controls="DataTables_Table_0" type="submit"><span><span class="d-none d-sm-inline-block">Search</span></span></button>
-
-    </div>
-</form>
-                        </div>
+                <form method="get">
+                    <div class="input-group">
+                        <input type="text" name="search" value="@ViewBag.Search"
+                               class="form-control" placeholder="Search by category name" />
+                        <button class="btn btn-primary">Search</button>
                     </div>
-                </div>
+                </form>
             </div>
+
             <div class="card-datatable table-responsive">
-                <table class="invoice-list-table table table-border-top-0">
+                <table class="table table-border-top-0 align-middle">
                     <thead>
                         <tr>
-                            <th>Category Name</th>
+                            <th>Name</th>
+                            <th>Type</th>
+                            <th>Parent</th>
+                            <th>Category Image</th>
                             <th>Status</th>
                             <th class="cell-fit">Actions</th>
-
                         </tr>
                     </thead>
-                    <tbody class="table-border-bottom-0">
-                       @if (Model != null && Model.Any())
-                        {
 
-                        @foreach (var item in Model)
+                    <tbody>
+                        @if (Model.Any())
                         {
-                            <tr>
-                                <td>
-                                    <div class="d-flex justify-content-start align-items-center">
-                                        <div class="d-flex flex-column">
-                                                <a asp-action="Edit" asp-route-id="@item.Id" class="text-heading text-truncate fw-medium">@item.Name</a>
+                            foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>@item.Name</td>
+                                    <td>@item.CategoryType</td>
+                                    <td>@item.ParentName</td>
+                                    <td>
+                                        @if (!string.IsNullOrEmpty(item.CategoryImage))
+                                        {
+                                            <img src="@item.CategoryImage" width="50" class="rounded">
+                                        }
+                                    </td>
+                                    <td>
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input status-switch"
+                                                   type="checkbox"
+                                                   data-id="@item.Id"
+                                                   @(item.IsActive ? "checked" : "") />
                                         </div>
-                                    </div>
-                                </td>
-                                <td>
-                                    <a >
-                                            <span class="badge bg-label-@(item.IsActive ? "success" : "danger")">
-                                                @(item.IsActive ? "Active" : "Inactive")
-                                        </span>
-                                    </a>
-                                </td>
-                                <td>
+                                    </td>
+                                    <td>
                                         <div class="dropdown">
-                                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                                                    data-bs-toggle="dropdown">
                                                 Action
                                             </button>
                                             <ul class="dropdown-menu">
-                                               
                                                 <li>
-                                                    <a asp-action="Edit" asp-route-id="@item.Id" class="dropdown-item">Edit</a>
+                                                    <a class="dropdown-item"
+                                                       href="javascript:void(0)"
+                                                       onclick="openCategoryModal(@item.Id,'view')">View</a>
                                                 </li>
                                                 <li>
-                                                    <a class="dropdown-item text-danger" onclick="return confirm('Delete?')">Delete</a>
+                                                    <a class="dropdown-item"
+                                                       href="javascript:void(0)"
+                                                       onclick="openCategoryModal(@item.Id,'edit')">Edit</a>
+                                                </li>
+                                                <li>
+                                                    <a class="dropdown-item text-danger"
+                                                       href="javascript:void(0)"
+                                                       onclick="deleteCategory(@item.Id)">Delete</a>
                                                 </li>
                                             </ul>
                                         </div>
-
-                                   
-                                </td>
-                            </tr>
-                        }
+                                    </td>
+                                </tr>
+                            }
                         }
                         else
                         {
                             <tr>
-                                <td colspan="3" class="text-center">
-                                    <div class="alert alert-warning m-0">
-                                        No categories found.
-                                    </div>
+                                <td colspan="7" class="text-center">
+                                    <div class="alert alert-warning m-0">No records found.</div>
                                 </td>
                             </tr>
                         }
                     </tbody>
                 </table>
             </div>
-            <!-- Basic Pagination -->
+
             @if (totalPages > 1)
             {
-
                 <div class="card-footer">
-                    <div class="row">
-                        <div class="col-sm-12">
-                            <div class="demo-inline-spacing">
-                                <nav aria-label="Page navigation ">
-                                    <ul class="pagination justify-content-end">
-                                        @if (page> 1)
-                                        {
-                                            <li class="page-item first">
-                                                <a class="page-link " asp-action="Index" asp-route-page="1" asp-route-search="@ViewBag.Search"><i class="tf-icon bx bx-chevrons-left bx-sm"></i></a>
-                                            </li>
-                                            <li class="page-item prev">
-                                                <a class="page-link " asp-action="Index" asp-route-page="@(page - 1)" asp-route-search="@ViewBag.Search"><i class="tf-icon bx bx-chevron-left bx-sm"></i></a>
-                                            </li>
-                                        }
-                                        @for (var i = ViewBag.StartPage; i <= ViewBag.EndPage; i++)
-                                        {
-                                            <li class="page-item"><a class="page-link @(i == page ? "active" : "")" asp-action="Index" asp-route-page="@i" asp-route-search="@ViewBag.Search">@i</a></li>
-                                        }
-                                        @if (page< totalPages)
-                                        {
-                                            <li class="page-item next"> <a class="page-link " asp-action="Index" asp-route-page="@(page + 1)" asp-route-search="@ViewBag.Search"><i class="tf-icon bx bx-chevron-right bx-sm"></i></a></li>
-                                            <li class="page-item last"><a class="page-link " asp-action="Index" asp-route-page="@totalPages" asp-route-search="@ViewBag.Search"><i class="tf-icon bx bx-chevrons-right bx-sm"></i></a></li>
-                                        }
-                                    </ul>
-                                </nav>
-                            </div>
-                        </div>
-                    </div>
+                    <nav>
+                        <ul class="pagination justify-content-end">
+                            @for (int i = ViewBag.StartPage; i <= ViewBag.EndPage; i++)
+                            {
+                                <li class="page-item @(i == page ? "active" : "")">
+                                    <a class="page-link"
+                                       asp-action="Index"
+                                       asp-route-page="@i"
+                                       asp-route-search="@ViewBag.Search">@i</a>
+                                </li>
+                            }
+                        </ul>
+                    </nav>
                 </div>
             }
-           
-            <!--/ Basic Pagination -->
 
         </div>
     </div>
 </div>
 
+<div class="modal fade" id="categoryModal" tabindex="-1"></div>
 
+@section PageScripts {
+    <script>
+        function openCategoryModal(id, mode) {
+            $.get('/Admin/Category/CreateEdit', { id: id, mode: mode }, function (data) {
+                $('#categoryModal').html(data);
+                $('#categoryModal').modal('show');
+            });
+        }
+
+        $(document).on('submit', '#categoryForm', function (e) {
+            e.preventDefault();
+            var form = $(this);
+
+            var formData = new FormData(this);
+
+            $.ajax({
+                url: form.attr('action'),
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function (res) {
+                    if (res.success) {
+                        $('#categoryModal').modal('hide');
+                        location.reload();
+                    } else {
+                        $('#categoryModal').html(res);
+                    }
+                }
+            });
+        });
+
+        $('.status-switch').change(function () {
+            var id = $(this).data('id');
+            $.post('/Admin/Category/ChangeStatus', { id: id });
+        });
+
+        function deleteCategory(id) {
+            if (!confirm('Are you sure?')) return;
+            $.post('/Admin/Category/DeleteConfirmed', { id: id }, function () {
+                location.reload();
+            });
+        }
+    </script>
+}
 
 
 

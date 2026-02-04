@@ -8,11 +8,12 @@ namespace EBookStore.Web.Service.Interfaces
         Task AddAsync(Category category);
         Task UpdateAsync(Category category);
         Task DeleteAsync(int id);
-
-        Task<(List<Category> Items, int Total)> SearchAsync(
+        Task<(List<CategoryListDto> Items, int Total)> SearchAsync(
             string? search,
-            bool? isActive,
             int page,
-            int pageSize);
+            int pageSize,
+            bool? isActive = null);
+        Task<bool> ExistsNameAsync(string name, int id = 0);
+        Task<List<Category>> GetAllActiveAsync();
     }
 }

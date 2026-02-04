@@ -1,0 +1,88 @@
+﻿@model EBookStore.Web.DTOs.BookDto
+
+<div class="modal-header">
+    <h5 class="modal-title">Book Images – @Model.Title</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+</div>
+
+<div class="modal-body">
+
+    <!-- UPLOAD FORM -->
+    <form id="imageUploadForm"
+          method="post"
+          enctype="multipart/form-data"
+          action="/Admin/Books/UploadBookImage">
+
+        <input type="hidden" name="bookId" value="@Model.Id" />
+
+        <div class="mb-3">
+            <label class="form-label">Upload Images</label>
+            <input type="file"
+                   name="images"
+                   class="form-control"
+                   multiple
+                   accept="image/*" />
+        </div>
+
+        <button type="submit" class="btn btn-primary">
+            Upload
+        </button>
+    </form>
+
+    <hr />
+
+    <!-- IMAGE GALLERY -->
+    <div class="row">
+        @if (Model.Images != null && Model.Images.Any())
+        {
+            foreach (var img in Model.Images)
+            {
+                <div class="col-md-3 mb-3 text-center">
+                    <div class="border rounded p-2">
+                        <img src="@img.ImageUrl"
+                             class="img-fluid rounded"
+                             style="height:150px; object-fit:cover;" />
+
+                        <button class="btn btn-sm btn-danger mt-2"
+                                onclick="deleteBookImage(@img.Id)">
+                            Delete
+                        </button>
+                    </div>
+                </div>
+            }
+        }
+        else
+        {
+            <p class="text-muted">No images uploaded.</p>
+        }
+    </div>
+</div>
+
+@section PageScripts {
+    <script>
+        $("#imageUploadForm").submit(function (e) {
+            e.preventDefault();
+
+            var formData = new FormData(this);
+
+            $.ajax({
+                url: '/Admin/Books/UploadBookImage',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function () {
+                    openImageModal(@Model.Id); // reload modal
+                }
+            });
+        });
+
+        function deleteBookImage(imageId) {
+            if (!confirm("Delete this image?")) return;
+
+            $.post('/Admin/Books/DeleteBookImage', { id: imageId }, function () {
+                openImageModal(@Model.Id);
+            });
+        }
+    </script>
+}

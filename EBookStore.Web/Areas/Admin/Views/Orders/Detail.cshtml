@@ -1,5 +1,73 @@
-﻿@*
-    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
-*@
+﻿@using EBookStore.Web.DTOs
+@using EBookStore.Web.Models.Enum
+@model Orders
 @{
+    ViewData["Title"] = "Order Details";
+}
+<div class="card">
+    <div class="card-header">
+        <h5>Order #@Model.id</h5>
+    </div>
+    <div class="card-body">
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <strong>User:</strong>
+                @Model.Customer?.CustomerName
+            </div>
+            <div class="col-md-4">
+                <strong>Total:</strong> ₹ @Model.total_amount
+            </div>
+            <div class="col-md-4">
+                <strong>Status:</strong>
+                <span class="badge @GetStatusBadge(Model.status)">
+                    @Model.status
+                </span>
+            </div>
+        </div>
+        <hr />
+        <h6>Order Items</h6>
+        <div class="table-responsive">
+            <table class="table table-bordered">
+                <thead>
+                    <tr>
+                        <th>Book ID</th>
+                        <th>Quantity</th>
+                        <th>Price</th>
+                        <th>Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.items)
+                    {
+                        <tr>
+                            <td>@item.book_id</td>
+                            <td>@item.quantity</td>
+                            <td>₹ @item.price</td>
+                            <td>₹ @(item.quantity* item.price)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <a class="btn btn-secondary mt-3"
+           href="@Url.Action("Index", "Orders", new { area = "Admin" })">
+            Back to Orders
+        </a>
+    </div>
+</div>
+@functions {
+    string GetStatusBadge(OrderStatus status)
+    {
+        return status switch
+        {
+            OrderStatus.Pending => "bg-warning",
+            OrderStatus.Paid => "bg-primary",
+            OrderStatus.Processing => "bg-info",
+            OrderStatus.Completed => "bg-success",
+            OrderStatus.Cancelled => "bg-danger",
+            OrderStatus.Refunded => "bg-secondary",
+            _ => "bg-dark"
+        };
+    }
 }

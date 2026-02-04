@@ -1,0 +1,244 @@
+﻿@model List<cms_video_pages>
+@using EBookStore.Web.DTOs
+
+@{
+    string? search = ViewBag.Search as string;
+    int page = ViewBag.Page ?? 1;
+    int pageSize = ViewBag.PageSize ?? 30;
+    int total = ViewBag.Total ?? 0;
+    int startPage = ViewBag.StartPage ?? 1;
+    int endPage = ViewBag.EndPage ?? 1;
+}
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+<div class="d-flex justify-content-between mb-3">
+    <h4>Video Pages</h4>
+    @* <button class="btn btn-primary" id="btnAdd">+ Add Video Page</button> *@
+</div>
+
+<!-- Search -->
+<form method="get" class="mb-3 d-flex">
+    <input type="text" name="search" value="@search" class="form-control me-2" placeholder="Search by slug..." />
+    <button type="submit" class="btn btn-outline-primary">Search</button>
+</form>
+
+<!-- Video Pages Table -->
+<table class="table table-bordered table-striped align-middle">
+    <thead>
+        <tr>
+            <th>Title</th>
+            <th>Slug</th>
+            <th>Banner</th>
+            <th>Action</th>
+        </tr>
+    </thead>
+    <tbody>
+        @if (Model != null && Model.Count > 0)
+        {
+            foreach (var pageItem in Model)
+            {
+                <tr>
+                    <td>@pageItem.title</td>
+                    <td>@pageItem.slug</td>
+                    <td>
+                        @if (!string.IsNullOrEmpty(pageItem.banner_image))
+                        {
+                            <img src="@pageItem.banner_image"
+                                 alt="Banner"
+                                 style="max-height:50px; cursor:pointer;"
+                                 class="banner-thumb"
+                                 data-src="@pageItem.banner_image"
+                                 data-bs-toggle="tooltip"
+                                 data-bs-placement="top"
+                                 title="@pageItem.title" />
+                        }
+                    </td>
+                    <td>
+                        <button class="btn btn-sm btn-info btn-edit" data-id="@pageItem.video_page_id">Edit</button>
+                        <button class="btn btn-sm btn-danger btn-delete" data-id="@pageItem.video_page_id">Delete</button>
+                        <button class="btn btn-sm btn-secondary btn-view" data-id="@pageItem.video_page_id">View</button>
+                    </td>
+                </tr>
+            }
+        }
+        else
+        {
+            <tr>
+                <td colspan="5" class="text-center">No records found.</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<!-- Pagination -->
+@if (total > pageSize)
+{
+    <nav>
+        <ul class="pagination">
+            @for (int i = startPage; i <= endPage; i++)
+            {
+                <li class="page-item @(i == page ? "active" : "")">
+                    <a class="page-link" href="?search=@search&page=@i&pageSize=@pageSize">@i</a>
+                </li>
+            }
+        </ul>
+    </nav>
+}
+
+<!-- Modals -->
+<div id="modalContainer"></div>
+
+<!-- Banner Preview Modal -->
+<div class="modal fade" id="bannerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-body p-0">
+                <img id="bannerModalImg" src="" class="img-fluid w-100" />
+            </div>
+            <div class="modal-footer p-2">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section PageScripts {
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+
+            const modalContainer = document.getElementById("modalContainer");
+            let modalInstance;
+
+            /* ================= OPEN MODAL ================= */
+            function openModal(id = 0, mode = "edit") {
+                fetch(`/Admin/CmsVideo/CreateEdit?id=${id}&mode=${mode}`)
+                    .then(r => r.text())
+                    .then(html => {
+                        modalContainer.innerHTML = html;
+
+                        const modalEl = modalContainer.querySelector(".modal");
+                        modalInstance = new bootstrap.Modal(modalEl);
+                        modalInstance.show();
+
+                        initModalFeatures();
+                    });
+            }
+
+            document.querySelectorAll(".btn-edit").forEach(b =>
+                b.addEventListener("click", () => openModal(b.dataset.id, "edit"))
+            );
+
+            document.querySelectorAll(".btn-view").forEach(b =>
+                b.addEventListener("click", () => openModal(b.dataset.id, "view"))
+            );
+
+            /* ================= MODAL FEATURES ================= */
+            function initModalFeatures() {
+
+                const rows = document.getElementById("videoRows");
+                const addBtn = document.getElementById("addVideoRow");
+                const bannerInput = document.getElementById("bannerInput");
+                const bannerPreview = document.getElementById("bannerPreview");
+
+                /* ADD ROW */
+                addBtn?.addEventListener("click", () => {
+                    const index = rows.children.length;
+
+                    rows.insertAdjacentHTML("beforeend", `
+                        <tr>
+                            <td>
+                                <input name="cms_videos[${index}].video_url"
+                                       class="form-control"
+                                       required />
+                            </td>
+                            <td>
+                                <input name="cms_videos[${index}].video_title"
+                                       class="form-control"
+                                       required />
+                            </td>
+                            <td class="text-center">
+                                <button type="button"
+                                        class="btn btn-danger btn-sm btn-remove-row">
+                                    Delete
+                                </button>
+                            </td>
+                        </tr>
+                    `);
+                });
+
+                /* REMOVE ROW */
+                rows?.addEventListener("click", e => {
+                    if (e.target.classList.contains("btn-remove-row")) {
+                        e.target.closest("tr").remove();
+                        reindexRows();
+                    }
+                });
+
+                /* BANNER PREVIEW */
+                bannerInput?.addEventListener("change", e => {
+                    const file = e.target.files[0];
+                    if (!file) return;
+
+                    const reader = new FileReader();
+                    reader.onload = ev => {
+                        bannerPreview.src = ev.target.result;
+                        bannerPreview.style.display = "block";
+                    };
+                    reader.readAsDataURL(file);
+                });
+
+                bindFormSubmit();
+            }
+
+            /* ================= REINDEX ================= */
+            function reindexRows() {
+                document.querySelectorAll("#videoRows tr").forEach((row, i) => {
+                    row.querySelectorAll("input").forEach(input => {
+                        input.name = input.name.replace(/\[\d+\]/, `[${i}]`);
+                    });
+                });
+            }
+
+            /* ================= SUBMIT ================= */
+            function bindFormSubmit() {
+                const form = document.getElementById("videoForm");
+                if (!form) return;
+
+                form.addEventListener("submit", function (e) {
+                    e.preventDefault();
+
+                    const btn = document.getElementById("btnSave");
+                    btn.disabled = true;
+                    btn.innerHTML = `<span class="spinner-border spinner-border-sm"></span> Saving...`;
+
+                    fetch(form.action, {
+                        method: "POST",
+                        body: new FormData(form)
+                    })
+                    .then(r => r.json())
+                    .then(res => {
+                        if (res.success) {
+                            showToast("Saved successfully");
+                            modalInstance.hide();
+                            setTimeout(() => location.reload(), 700);
+                        }
+                    })
+                    .catch(() => btn.disabled = false);
+                });
+            }
+
+            /* ================= TOAST ================= */
+            window.showToast = function (msg) {
+                let t = document.getElementById("toastBox");
+                if (!t) {
+                    t = document.createElement("div");
+                    t.id = "toastBox";
+                    t.className = "toast position-fixed top-0 end-0 m-3 text-bg-success";
+                    t.innerHTML = `<div class="toast-body"></div>`;
+                    document.body.appendChild(t);
+                }
+                t.querySelector(".toast-body").innerText = msg;
+                new bootstrap.Toast(t).show();
+            };
+        });
+    </script>
+}

@@ -11,7 +11,6 @@ namespace EBookStore.Web.Service
         private readonly MyDBContext _context;
         private readonly string _webUrl;
 
-
         public SiteSettingService(MyDBContext context, IConfiguration config)
         {
             _context = context;
@@ -20,17 +19,15 @@ namespace EBookStore.Web.Service
 
         public async Task<SiteConfigDto?> GetActiveAsync()
         {
-
-
             var site = await _context.WebsiteSettings
-    .Select(x => new SiteConfigDto
-    {
-        SiteName = x.StoreName,
-        LogoUrl = !string.IsNullOrEmpty(x.Logo) ? $"{_webUrl}/{x.Logo}" : string.Empty,
-        FaviconUrl = !string.IsNullOrEmpty(x.Favicon) ? $"{_webUrl}/{x.Favicon}" : string.Empty,
-        CurrencyCode = "INR"
-    })
-    .FirstOrDefaultAsync();
+            .Select(x => new SiteConfigDto
+            {
+                SiteName = x.StoreName,
+                LogoUrl = !string.IsNullOrEmpty(x.Logo) ? $"{_webUrl}/{x.Logo}" : string.Empty,
+                FaviconUrl = !string.IsNullOrEmpty(x.Favicon) ? $"{_webUrl}/{x.Favicon}" : string.Empty,
+                CurrencyCode = "INR"
+            })
+            .FirstOrDefaultAsync();
 
             return site;
         }

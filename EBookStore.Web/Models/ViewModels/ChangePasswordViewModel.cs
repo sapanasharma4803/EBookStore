@@ -51,4 +51,12 @@ namespace EBookStore.Web.Models.ViewModels
         public string NewPassword { get; set; } = string.Empty;
         public string Otp { get; set; } = string.Empty;
     }
+
+    public class AdminPasswordHistory
+    {
+        public int Id { get; set; }
+        public int AdminUserId { get; set; }
+        public string PasswordHash { get; set; }
+        public DateTime CreatedOn { get; set; }
+    }
 }

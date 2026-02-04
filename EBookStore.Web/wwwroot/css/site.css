@@ -3,3 +3,23 @@
   max-width: 150px !important;
 }
 
+.category-tree {
+    background: #fafafa;
+}
+
+.category-group {
+    padding-bottom: 6px;
+    border-bottom: 1px dashed #ddd;
+}
+
+    .category-group:last-child {
+        border-bottom: none;
+    }
+
+.category-tree .form-check-input {
+    cursor: pointer;
+}
+
+.category-tree label {
+    cursor: pointer;
+}

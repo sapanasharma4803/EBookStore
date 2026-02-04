@@ -62,7 +62,8 @@ namespace EBookStore.Web.Controllers.Api
                 {
                     user_id = request.user_id,
                     total_amount = calculatedTotal,
-                    status = "Pending",
+                    status = Models.Enum.OrderStatus.Pending,
+                    CreatedAt=DateTime.Now,
                     items = request.items.Select(i => new Order_Items
                     {
                         book_id = i.book_id,

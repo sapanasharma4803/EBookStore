@@ -1,0 +1,117 @@
+﻿@model EBookStore.Web.Models.Category
+@{
+    bool isView = ViewBag.Mode == "view";
+}
+
+<div class="modal-dialog modal-lg">
+    <div class="modal-content">
+
+        <form asp-action="Save"
+              method="post"
+              enctype="multipart/form-data"
+              id="categoryForm">
+
+            @Html.AntiForgeryToken()
+
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    @(isView ? "View Category" : Model.Id == 0 ? "Add Category" : "Edit Category")
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <input type="hidden" asp-for="Id" />
+
+                <div class="mb-3">
+                    <label class="form-label">Category Name *</label>
+                    <input asp-for="Name" class="form-control" readonly="@isView" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Slug *</label>
+                    <input asp-for="Slug" class="form-control" readonly="@isView" />
+                    <span asp-validation-for="Slug" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Category Type</label>
+                    <select asp-for="CategoryType"
+                            class="form-select"
+                            disabled="@isView">
+                        <option value="">-- Select Type --</option>
+                        <option value="By Genre">By Genre</option>
+                        <option value="By Format">By Format</option>
+                    </select>
+                    <span asp-validation-for="CategoryType" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Parent Category</label>
+                    <select asp-for="ParentCategoryId"
+                            class="form-select"
+                            disabled="@isView">
+                        <option value="">-- None --</option>
+                        @foreach (var cat in ViewBag.ParentCategories)
+                        {
+                            <option value="@cat.Id">@cat.Name</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Category Image *</label>
+                    @if (!string.IsNullOrEmpty(Model.Category_Image))
+                    {
+                        <div class="mb-2">
+                            <img src="@Model.Category_Image" width="100" />
+                        </div>
+                    }
+                    @if (!isView)
+                    {
+                        <input asp-for="CategoryImageFile" type="file" class="form-control" />
+                        <span asp-validation-for="CategoryImageFile" class="text-danger"></span>
+                    }
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Banner Image *</label>
+                    @if (!string.IsNullOrEmpty(Model.Banner_Image))
+                    {
+                        <div class="mb-2">
+                            <img src="@Model.Banner_Image" width="150" />
+                        </div>
+                    }
+                    @if (!isView)
+                    {
+                        <input asp-for="BannerImageFile" type="file" class="form-control" />
+                        <span asp-validation-for="BannerImageFile" class="text-danger"></span>
+                    }
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Description</label>
+                    <textarea asp-for="Category_Description"
+                              class="form-control"
+                              rows="3"
+                              readonly="@isView"></textarea>
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    Close
+                </button>
+                @if (!isView)
+                {
+                    <button type="submit" class="btn btn-primary">Save</button>
+                }
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<partial name="_ValidationScriptsPartial" />

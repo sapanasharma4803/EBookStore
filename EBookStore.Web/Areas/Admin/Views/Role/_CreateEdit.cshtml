@@ -1,0 +1,61 @@
+﻿@model EBookStore.Web.Models.Role
+@{
+    bool isView = ViewBag.Mode == "view";
+}
+
+<div class="modal-dialog modal-lg">
+    <div class="modal-content">
+        <form asp-action="Save" method="post" id="roleForm">
+            @Html.AntiForgeryToken()
+
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    @(isView ? "View Role" : Model.Id == 0 ? "Add Role" : "Edit Role")
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <input type="hidden" asp-for="Id" />
+
+                <div class="mb-3">
+                    <label class="form-label">
+                        Role Name <span class="text-danger">*</span>
+                    </label>
+                    <input asp-for="Name"
+                           class="form-control"
+                           readonly="@isView" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Description</label>
+                    <textarea asp-for="Description"
+                              class="form-control"
+                              rows="3"
+                              readonly="@isView"></textarea>
+                    <span asp-validation-for="Description" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+                    Close
+                </button>
+
+                @if (!isView)
+                {
+                    <button type="submit"
+                            class="btn btn-primary"
+                            id="btnSaveRole">
+                        Save
+                    </button>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+<partial name="_ValidationScriptsPartial" />

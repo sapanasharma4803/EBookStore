@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace EBookStore.Web.Models
 {
@@ -13,8 +14,17 @@ namespace EBookStore.Web.Models
         public string Code { get; set; } = null!; 
 
         public bool IsActive { get; set; } = true;
+
+        [NotMapped]
         public string Slug { get; set; } = null!;
-        public int BookCount { get; set; }
+
+        [NotMapped]
+        public string StateImage { get; set; } = null!;
+
+        public string StateMap { get; set; } = null!;
+
+        [NotMapped]
+        public int BookCount { get; set; } = 0;
 
         // Navigation property
         public ICollection<District> Districts { get; set; } = new List<District>();

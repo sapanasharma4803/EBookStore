@@ -1,37 +1,59 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace EBookStore.Web.Models
 {
     public class Category
     {
-        [Key]
         public int Id { get; set; }
 
         [Required, MaxLength(200)]
-        public string Name { get; set; } = null!;
+        public string? Name { get; set; } = null!;
 
-        [MaxLength(200)]
-        public string? Slug { get; set; }
+        [Required, MaxLength(200)]
+        public string? Slug { get; set; } = null!;
 
         [MaxLength(500)]
         public string? Category_Description { get; set; }
 
         [MaxLength(200)]
-        public string? Category_Image { get; set; }
+        public string? Category_Image { get; set; }   // ✅ nullable
 
         [MaxLength(250)]
-        public string? Banner_Image { get; set; }        
+        public string? Banner_Image { get; set; }     // ✅ nullable
 
-        // Allows Category -> Subcategory hierarchy by self reference
+        [MaxLength(50)]
+        public string? CategoryType { get; set; }     // ✅ nullable
+
+        public bool IsActive { get; set; }
+
         public int? ParentCategoryId { get; set; }
-        public string? CategoryType { get; set; }
-        public string? SlugType { get; set; }
         public Category? ParentCategory { get; set; }
-
-        public bool IsActive { get; set; } = true;
 
         public ICollection<Category> Children { get; set; } = new List<Category>();
 
-        public ICollection<BookCategory> BookCategories { get; set; } = new List<BookCategory>();
+        [NotMapped]
+        [Required]
+        public IFormFile? CategoryImageFile { get; set; }
+
+        [NotMapped]
+        [Required]
+        public IFormFile? BannerImageFile { get; set; }
+
+        [NotMapped]
+        public int Level { get; set; }
+
+        [NotMapped]
+        public string DisplayName => $"{new string('—', Level * 2)} {Name}";
+    }
+
+    public class CategoryListDto
+    {
+        public int Id { get; set; }
+        public string Name { get; set; } = "";
+        public string CategoryType { get; set; } = "";
+        public string ParentName { get; set; } = "";
+        public string CategoryImage { get; set; } = "";
+        public bool IsActive { get; set; }
     }
 }

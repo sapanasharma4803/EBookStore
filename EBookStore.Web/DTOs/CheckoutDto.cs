@@ -1,4 +1,6 @@
-﻿using System.ComponentModel.DataAnnotations.Schema;
+﻿using EBookStore.Web.Models;
+using EBookStore.Web.Models.Enum;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace EBookStore.Web.DTOs
 {
@@ -8,9 +10,16 @@ namespace EBookStore.Web.DTOs
         public int id { get; set; }
         public int user_id { get; set; }
         public decimal total_amount { get; set; }
-        public string? status { get; set; }
+        public OrderStatus status { get; set; }
+        public DateTime CreatedAt {  get; set; }
 
         public List<Order_Items> items { get; set; } = new();
+
+        //[Column("user_id")]          // 👈 maps to existing DB column
+        //public int? AdminUserId { get; set; }
+        //public AdminUser AdminUser { get; set; }
+        
+        public Customer Customer { get; set; }
     }
 
     [Table("order_items")]
@@ -23,6 +32,7 @@ namespace EBookStore.Web.DTOs
         public decimal price { get; set; }
 
         public Orders order { get; set; }
+        public Book book { get; set; }
     }
 
     public class CheckoutOrderRequestDto
@@ -36,5 +46,5 @@ namespace EBookStore.Web.DTOs
         public int book_id { get; set; }
         public int quantity { get; set; }
         public decimal price { get; set; }
-    }
+    }    
 }

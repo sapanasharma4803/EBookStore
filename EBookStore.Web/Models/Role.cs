@@ -1,19 +1,19 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
 namespace EBookStore.Web.Models
-{
+{    
     public class Role
     {
         public int Id { get; set; }
 
+        [Required(ErrorMessage = "Role name is required")]
         [MaxLength(100)]
-        public required string Name { get; set; }
+        public string Name { get; set; }
 
-        [MaxLength(1000)]
+
+        [MaxLength(1000, ErrorMessage = "Description cannot exceed 1000 characters")]
         public string? Description { get; set; }
 
-        // Navigation property
-        // public ICollection<RolePermission> RolePermissions { get; set; } = new List<RolePermission>();
         public ICollection<UserRole> UserRoles { get; set; } = new List<UserRole>();
     }
 }

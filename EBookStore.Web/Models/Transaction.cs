@@ -65,13 +65,30 @@ namespace EBookStore.Web.Models
         public DateTime CreateDate { get; set; } = DateTime.Now;
 
         public PaymentMethod PaymentMethod { get; set; } = PaymentMethod.None;
-
         public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Pending; // Payment Status
         public ShippingStatus ShippingStatus { get; set; } = ShippingStatus.Pending;
 
         public int ReturnedInvoiceId { get; set; }
         public int? CustomerId { get; set; }
         public Customer? Customer { get; set; }
+    }
 
+    public class TransactionDetailsDto
+    {
+        public long TransactionId { get; set; }
+        public string InvoiceId { get; set; } = "";
+        public string CustomerName { get; set; } = "";
+        public string Email { get; set; } = "";
+        public string Phone { get; set; } = "";
+        public decimal BillAmount { get; set; }
+        public decimal DiscountAmount { get; set; }
+        public decimal BillTaxAmount { get; set; }
+        public decimal ShippingAmount { get; set; }
+        public decimal GrandTotal { get; set; }
+        public PaymentMethod PaymentMethod { get; set; }
+        public PaymentStatus PaymentStatus { get; set; }
+        public ShippingStatus ShippingStatus { get; set; }
+        public DateTime CreateDate { get; set; }
+        public string Notes { get; set; } = "";
     }
 }

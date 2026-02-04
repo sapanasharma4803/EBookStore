@@ -1,0 +1,192 @@
+﻿@model IEnumerable<EBookStore.Web.DTOs.FaqDto>
+
+@{
+    ViewData["Title"] = "FAQs";
+    int total = ViewBag.Total;
+    int page = ViewBag.Page;
+    int pageSize = ViewBag.PageSize;
+    int totalPages = (int)Math.Ceiling(total / (double)pageSize);
+}
+
+<div class="row">
+    <div class="col-xxl-12 mb-6">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title m-0">FAQs</h5>
+                <button class="btn btn-primary" onclick="openFaqModal(0,'edit')">
+                    Add New FAQ
+                </button>
+            </div>
+
+            <div class="card-body">
+                <form method="get">
+                    <div class="input-group">
+                        <input type="text"
+                               name="search"
+                               value="@ViewBag.Search"
+                               class="form-control"
+                               placeholder="Search by question" />
+                        <button class="btn btn-primary">Search</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="card-datatable table-responsive">
+                <table class="table table-border-top-0">
+                    <thead>
+                        <tr>
+                            <th>Question</th>
+                            <th>Answer</th>
+                            <th>Status</th>
+                            <th class="cell-fit">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Any())
+                        {
+                            foreach (var item in Model)
+                            {
+                                <tr>
+                                    <td>@item.Question</td>
+                                    <td class="text-truncate" style="max-width:350px;">
+                                        @item.Answer
+                                    </td>
+                                    <td>
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input status-switch" type="checkbox"
+                                                   id="statusSwitch_@item.Id"
+                                                   data-id="@item.Id"
+                                                   @(item.IsActive == 1 ? "checked" : "")>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="dropdown">
+                                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle"
+                                                    data-bs-toggle="dropdown">
+                                                Action
+                                            </button>
+                                            <ul class="dropdown-menu">
+                                                <li>
+                                                    <a class="dropdown-item"
+                                                       href="javascript:void(0)"
+                                                       onclick="openFaqModal(@item.Id,'view')">
+                                                        View
+                                                    </a>
+                                                </li>
+                                                <li>
+                                                    <a class="dropdown-item"
+                                                       href="javascript:void(0)"
+                                                       onclick="openFaqModal(@item.Id,'edit')">
+                                                        Edit
+                                                    </a>
+                                                </li>
+                                                <li>
+                                                    <a class="dropdown-item text-danger"
+                                                       href="javascript:void(0)"
+                                                       onclick="deleteFaq(@item.Id)">
+                                                        Delete
+                                                    </a>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="4" class="text-center">
+                                    <div class="alert alert-warning m-0">
+                                        No FAQs found.
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (totalPages > 1)
+            {
+                <div class="card-footer">
+                    <nav>
+                        <ul class="pagination justify-content-end">
+                            @for (int i = ViewBag.StartPage; i <= ViewBag.EndPage; i++)
+                            {
+                                <li class="page-item @(i == page ? "active" : "")">
+                                    <a class="page-link"
+                                       asp-action="Index"
+                                       asp-route-page="@i"
+                                       asp-route-search="@ViewBag.Search">
+                                        @i
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    </nav>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="faqModal" tabindex="-1"></div>
+@section PageScripts {
+    <script>
+        function openFaqModal(id, mode) {
+            $.get('/Admin/Faq/CreateEdit', { id: id, mode: mode }, function (data) {
+                $('#faqModal').html(data);
+                $('#faqModal').modal('show');
+            });
+        }
+
+        $(document).on('submit', '#faqForm', function (e) {
+            e.preventDefault();
+            var form = $(this);
+
+            if (!form.valid()) return false;
+
+            var btn = form.find('button[type="submit"]');
+            btn.prop('disabled', true);
+
+            $.post(form.attr('action'), form.serialize(), function (res) {
+                if (res && res.success === true) {
+                    $('#faqModal').modal('hide');
+                    location.reload();
+                } else {
+                    $('#faqModal').html(res);
+                }
+            }).always(function () {
+                btn.prop('disabled', false);
+            });
+
+            return false;
+        });
+
+        // Toggle status using switch
+        $(document).ready(function () {
+            $('.status-switch').change(function () {
+                var switchInput = $(this);
+                var socialMediaId = switchInput.data('id');
+
+                $.post('/Admin/Faq/ChangeStatus', { id: socialMediaId }, function (status) {
+                    // Optional: show a small toast notification
+                    console.log('Status updated to ' + status);
+                }).fail(function () {
+                    // Revert switch if failed
+                    switchInput.prop('checked', !switchInput.prop('checked'));
+                    alert('Failed to update status.');
+                });
+            });
+        });
+
+        function deleteFaq(id) {
+            if (!confirm('Are you sure you want to delete this FAQ?')) return;
+
+            $.post('/Admin/Faq/DeleteConfirmed', { id: id }, function () {
+                location.reload();
+            });
+        }
+    </script>
+}

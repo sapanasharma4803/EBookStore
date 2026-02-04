@@ -1,0 +1,124 @@
+﻿@model AdminUser
+@{
+    bool isView = ViewBag.Mode == "view";
+    var roles = ViewBag.Roles as List<Role> ?? new List<Role>();
+}
+
+<form id="adminUserForm" method="post" enctype="multipart/form-data" asp-action="Save">
+    @Html.AntiForgeryToken()
+    <input type="hidden" asp-for="Id" />
+
+    <div class="modal-header">
+        <h5 class="modal-title">
+            @(isView ? "View Admin User" : Model.Id == 0 ? "Add Admin User" : "Edit Admin User")
+        </h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+    </div>
+
+    <div class="modal-body">
+        <div class="row">
+            <div class="col-md-6 mb-2">
+                <label>Full Name</label>
+                <input class="form-control" asp-for="FullName" readonly="@isView" required />
+                <span asp-validation-for="FullName" class="text-danger"></span>
+            </div>
+
+            <div class="col-md-6 mb-2">
+                <label>Email</label>
+                <input class="form-control" asp-for="Email" readonly="@isView" required />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+
+            <div class="col-md-6 mb-2">
+                <label>Mobile</label>
+                <input class="form-control" asp-for="Mobile" readonly="@isView" required />
+                <span asp-validation-for="Mobile" class="text-danger"></span>
+            </div>
+
+            <div class="col-md-6 mb-2">
+                <label>Password</label>
+                <input type="password" class="form-control" asp-for="Password" 
+                       readonly="@isView" required
+                       placeholder="Leave blank to keep current password" />
+                <span asp-validation-for="Password" class="text-danger"></span>
+            </div>
+
+            <div class="col-md-6 mb-2">
+                <label>Role</label>
+                <select asp-for="UserRoleId" class="form-select" disabled="@isView">
+                    <option value="">-- Select Role --</option>
+                    @foreach (var role in roles)
+                    {
+                        <option value="@role.Id" selected="@(Model.UserRoleId == role.Id ? "selected" : "")">@role.Name</option>
+                    }
+                </select>
+                <span asp-validation-for="UserRoleId" class="text-danger"></span>
+            </div>
+
+            <div class="col-md-6 mb-2">
+                <label>Profile Image</label>
+                @if (!string.IsNullOrEmpty(Model.ProfileImage))
+                {
+                    <div class="mb-2">
+                        <img id="profileImagePreview" src="~/uploads/@Model.ProfileImage" class="img-thumbnail" style="height:100px;" />
+                    </div>
+                }
+                @if (!isView)
+                {
+                    <input type="file" class="form-control" asp-for="ProfileImageFile" id="profileImageFileInput" />
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        @if (!isView)
+        {
+            <button type="submit" class="btn btn-primary">Save</button>
+        }
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        $(document).ready(function () {
+            $('#adminUserForm').submit(function (e) {
+                e.preventDefault();
+
+                var formData = new FormData(this);
+
+                $.ajax({
+                    type: 'POST',
+                    url: $(this).attr('action'),
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function (response) {
+                        if (response.success) {
+                            // Close modal and reload list
+                            $('#adminUserModal').modal('hide');
+                            // Assuming you have a reload function
+                            loadAdminUserGrid();
+                        }
+                    },
+                    error: function (xhr) {
+                        // Clear previous errors
+                        $('.text-danger').text('');
+
+                        if (xhr.status === 400) {
+                            // Validation errors
+                            var errors = xhr.responseJSON.errors;
+                            $.each(errors, function (key, messages) {
+                                $('[data-valmsg-for="' + key + '"]').text(messages[0]);
+                            });
+                        } else {
+                            alert('Something went wrong: ' + xhr.responseText);
+                        }
+                    }
+                });
+            });
+        });
+    </script>
+}

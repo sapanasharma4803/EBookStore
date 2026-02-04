@@ -1,0 +1,202 @@
+﻿@using EBookStore.Web.DTOs
+@model cms_video_pages
+@{
+    bool isView = ViewBag.Mode == "view";
+    var pageOptions = ViewBag.PageOptions as List<SelectListItem> ?? new List<SelectListItem>();
+}
+<div class="modal fade" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    @(isView ? "View" : Model.video_page_id == 0 ? "Add" : "Edit") Video Page
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <form id="videoForm"
+                  method="post"
+                  enctype="multipart/form-data"
+                  action="/Admin/CmsVideo/Save">
+
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="video_page_id" />
+
+                <div class="modal-body">
+
+                    <!-- PAGE -->
+                    <div class="mb-3">
+                        <label class="form-label">Page</label>
+                        <select asp-for="slug"
+                                asp-items="ViewBag.PageOptions"
+                                class="form-select"
+                                disabled="@isView">
+                        </select>
+                        <span class="text-danger field-validation-valid" data-valmsg-for="slug"></span>
+                    </div>
+
+                    <!-- BANNER -->
+                    <div class="mb-3">
+                        <label class="form-label">Banner Image</label>
+                        <input type="file"
+                               name="BannerFile"
+                               class="form-control"
+                               id="bannerInput"
+                               accept="image/*"
+                               disabled="@isView" />
+
+                        <img id="bannerPreview"
+                             src="@Model.banner_image"
+                             class="img-fluid mt-2"
+                             style="max-height:150px;@(string.IsNullOrEmpty(Model.banner_image) ? "display:none;" : "")" />
+                    </div>
+
+                    <!-- VIDEOS -->
+                    <table class="table table-bordered">
+                        <thead>
+                            <tr>
+                                <th width="35%">Video URL</th>
+                                <th width="35%">Title</th>
+                                <th width="15%">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="videoRows">
+                            @for (int i = 0; i < Model.cms_videos.Count; i++)
+                            {
+                                <tr>
+                                    <td>
+                                        <input type="hidden" name="cms_videos[@i].video_id" value="@Model.cms_videos.ElementAt(i).video_id" />
+                                        <input class="form-control"
+                                               name="cms_videos[@i].video_url"
+                                               value="@Model.cms_videos.ElementAt(i).video_url"
+                                               @(isView ? "readonly" : "") />
+                                    </td>
+                                    <td>
+                                        <input class="form-control"
+                                               name="cms_videos[@i].video_title"
+                                               value="@Model.cms_videos.ElementAt(i).video_title"
+                                               @(isView ? "readonly" : "") />
+                                    </td>
+                                    <td class="text-center">
+                                        @if (!isView)
+                                        {
+                                            <button type="button" class="btn btn-danger btn-sm btn-remove-row">
+                                                Delete
+                                            </button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+
+                    @if (!isView)
+                    {
+                        <button type="button" id="addVideoRow" class="btn btn-outline-primary btn-sm">
+                            ➕ Add Video
+                        </button>
+                    }
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button"
+                            class="btn btn-secondary"
+                            data-bs-dismiss="modal">
+                        Close
+                    </button>
+
+                    @if (!isView)
+                    {
+                        <button id="btnSave" type="submit" class="btn btn-primary">
+                            Save
+                        </button>
+                    }
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section PageScripts {
+    <script>
+        (function () {
+
+            const modalEl = document.currentScript.closest('.modal');
+
+            // ✅ Prevent duplicate initialization
+            if (modalEl.dataset.initialized === "true") return;
+            modalEl.dataset.initialized = "true";
+
+            const videoRows = modalEl.querySelector("#videoRows");
+            const addRowBtn = modalEl.querySelector("#addRow");
+            const form = modalEl.querySelector("#videoForm");
+            const bannerUpload = modalEl.querySelector("#bannerUpload");
+            const bannerPreview = modalEl.querySelector("#bannerPreview");
+            const bannerImage = modalEl.querySelector("#bannerImage");
+
+            /* ---------------- Banner Preview ---------------- */
+            bannerUpload?.addEventListener("change", e => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = ev => {
+                    bannerPreview.src = ev.target.result;
+                    bannerPreview.style.display = "block";
+                    bannerImage.value = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+
+            /* ---------------- Add Video Row ---------------- */
+            let index = videoRows?.children.length || 0;
+
+            addRowBtn?.addEventListener("click", () => {
+                videoRows.insertAdjacentHTML("beforeend", `
+                    <tr>
+                        <td><input name="cms_videos[${index}].video_url" class="form-control" /></td>
+                        <td><input name="cms_videos[${index}].video_title" class="form-control" /></td>
+                        <td>
+                            <button type="button" class="btn btn-danger btn-sm remove">X</button>
+                        </td>
+                    </tr>
+                `);
+                index++;
+            });
+
+            /* ---------------- Remove Row ---------------- */
+            videoRows?.addEventListener("click", e => {
+                if (e.target.classList.contains("remove")) {
+                    e.target.closest("tr").remove();
+                }
+            });
+
+            /* ---------------- Submit ---------------- */
+            form?.addEventListener("submit", e => {
+                e.preventDefault();
+
+                document.getElementById("globalSpinner").classList.remove("d-none");
+
+                fetch(form.action, {
+                    method: "POST",
+                    body: new FormData(form)
+                })
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById("globalSpinner").classList.add("d-none");
+
+                    if (data.success) {
+                        bootstrap.Modal.getInstance(modalEl).hide();
+                        new bootstrap.Toast(document.getElementById("successToast")).show();
+
+                        setTimeout(() => {
+                            window.location.href = data.redirectUrl;
+                        }, 1200);
+                    }
+                });
+            });
+
+        })();
+    </script>
+}

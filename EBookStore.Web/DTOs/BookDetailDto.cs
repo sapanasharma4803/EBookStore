@@ -24,6 +24,7 @@ namespace EBookStore.Web.DTOs
 
     public class BookImageDto
     {
+        public int Id { get; set; }
         public string ImageUrl { get; set; } = null!;
         public bool IsCover { get; set; }
         public int DisplayOrder { get; set; }
@@ -31,9 +32,10 @@ namespace EBookStore.Web.DTOs
 
     public class BookPriceDto
     {
-        public FormatType BookType { get; set; } // Print / Flip / Web
+        public int Id { get; set; }
+        public FormatType? BookType { get; set; }   // ✅ nullable
+        public Currency? Currency { get; set; }
         public decimal Price { get; set; }
         public decimal? SalePrice { get; set; }
-        public Currency Currency { get; set; }
     }
 }

@@ -1,174 +1,178 @@
 @{
     TempData.Keep();
+}
 
-    string? currentPage = ViewContext.HttpContext.Request.Path.ToString().ToLower();
-}
 @functions {
-    string IsActive(string controller, string area)
+    string IsActive(string controller, string action = "", string area = "")
     {
-        var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
-        var currentArea = ViewContext.RouteData.Values["area"]?.ToString();
-        return (currentController == controller && (string.IsNullOrEmpty(area) || currentArea == area)) ? "active" : "";
+        var c = ViewContext.RouteData.Values["controller"]?.ToString();
+        var a = ViewContext.RouteData.Values["action"]?.ToString();
+        var ar = ViewContext.RouteData.Values["area"]?.ToString();
+
+        if (c != controller) return "";
+        if (!string.IsNullOrEmpty(action) && a != action) return "";
+        if (!string.IsNullOrEmpty(area) && ar != area) return "";
+
+        return "active";
     }
-    string IsActiveOpen(string controller, string area)
+
+    string IsOpen(params string[] controllers)
     {
-        var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
-        var currentArea = ViewContext.RouteData.Values["area"]?.ToString();
-        return (currentController == controller && (string.IsNullOrEmpty(area) || currentArea == area)) ? "active open" : "";
-    }
-    string IsActive(string controller,string action, string area)
-    {
-        var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
-        var currentArea = ViewContext.RouteData.Values["area"]?.ToString();
-        var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
-        return (currentController == controller && (string.IsNullOrEmpty(action) || currentAction == action) && (string.IsNullOrEmpty(area) || currentArea == area)) ? "active" : "";
+        var c = ViewContext.RouteData.Values["controller"]?.ToString();
+        return controllers.Contains(c) ? "active open" : "";
     }
 }
+
 <!-- Menu -->
-@* ! Do this simple *@
 <aside id="layout-menu" class="layout-menu menu-vertical menu bg-menu-theme">
 
-    @* ! Hide app brand if navbar-full *@
-    <div class='app-brand demo @((@ViewData["navbarFull"] != null && Convert.ToBoolean(@ViewData["navbarFull"])) ? "d-xl-none" : "")'>
+    <!-- App Brand -->
+    <div class="app-brand demo">
         <a href="@Url.Action("Index", "Dashboard", new { area = "Admin" })" class="app-brand-link">
             <span class="app-brand-logo demo">
-                @*  @await Html.PartialAsync("../_Partials/_Macros") *@
                 <img src="~/img/media/web/logo.png" class="adminlogo" alt="ebook" />
             </span>
-            @*      <span class="app-brand-text demo menu-text fw-bold ms-2">@TempData.Peek("appName")</span> *@
         </a>
-
-        <a href="javascript:void(0);" class="layout-menu-toggle menu-link text-large ms-auto d-block d-xl-none">
-            <i class="bx bx-chevron-left bx-sm d-flex align-items-center justify-content-center"></i>
+        <a href="javascript:void(0);" class="layout-menu-toggle menu-link text-large ms-auto d-xl-none">
+            <i class="bx bx-chevron-left bx-sm"></i>
         </a>
     </div>
 
     <div class="menu-inner-shadow"></div>
 
-    @* ! Full version menu-items *@
     <ul class="menu-inner py-1">
-        <!-- Dashboards -->
-        <li class="menu-item @IsActive("Dashboard","Admin")">
-            <a href="@Url.Action("Index", "Dashboard", new { area = "Admin" })" class="menu-link " >
-                <i class="menu-icon tf-icons bx bx-home-smile"></i>
-                <div class="text-truncate" data-i18n="Dashboards">Dashboard </div>
+
+        <!-- Dashboard -->
+        <li class="menu-item @IsActive("Dashboard", "Index", "Admin")">
+            <a href="@Url.Action("Index", "Dashboard", new { area = "Admin" })" class="menu-link">
+                <i class="menu-icon bx bx-home-circle"></i>
+                <div>Dashboard</div>
             </a>
         </li>
 
-        <!-- Front Pages -->
-        <li class='menu-item @(currentPage.Contains("/admin/content") ? " active open" : "") @(currentPage.Contains("/admin/blogpost") ? " active open" : "")'>
+        <!-- User Management -->
+        <li class="menu-item @IsOpen("AdminUser", "Role", "Customers")">
             <a href="javascript:void(0);" class="menu-link menu-toggle">
-                <i class="menu-icon tf-icons bx bx-store"></i>
-                <div>Content</div>
+                <i class="menu-icon bx bx-user-circle"></i>
+                <div>User Management</div>
             </a>
             <ul class="menu-sub">
-                <li class="menu-item @IsActive("Content", "Index", "Admin")">
-                    <a href="@Url.Action("Index", "Content", new { area = "Admin" })" class="menu-link">
-                        <div>Static Pages</div>
+                <li class="menu-item @IsActive("AdminUser", "Index", "Admin")">
+                    <a href="@Url.Action("Index", "AdminUser", new { area = "Admin" })" class="menu-link">
+                        <div>Admin Users</div>
                     </a>
                 </li>
-                <li class="menu-item @IsActive("Content", "SocialLinks", "Admin")">
-                    <a href="@Url.Action("SocialLinks", "Content", new { area = "Admin" })" class="menu-link">
-                        <div>Social Links</div>
+                <li class="menu-item @IsActive("Role", "Index", "Admin")">
+                    <a href="@Url.Action("Index", "Role", new { area = "Admin" })" class="menu-link">
+                        <div>Roles</div>
                     </a>
                 </li>
-
+                <li class="menu-item @IsActive("Customers", "Index", "Admin")">
+                    <a href="@Url.Action("Index", "Customers", new { area = "Admin" })" class="menu-link">
+                        <div>Customers</div>
+                    </a>
+                </li>
             </ul>
         </li>
-         <!-- Apps & Pages -->
-        <li class="menu-header small text-uppercase">
-            <span class="menu-header-text">Book Management</span>
-        </li>
 
-        <li class="menu-item @IsActive("Books","Admin")">
+        <!-- Books -->
+        <li class="menu-item @IsActive("Books", "Index", "Admin")">
             <a href="@Url.Action("Index", "Books", new { area = "Admin" })" class="menu-link">
-                <i class="menu-icon tf-icons bx bx-envelope"></i>
+                <i class="menu-icon bx bx-book"></i>
                 <div>Manage Books</div>
             </a>
         </li>
 
-        <li class="menu-item @IsActive("Category", "Admin")">
-            <a href="@Url.Action("Index", "Category", new { area = "Admin" })" class="menu-link">
-                <i class='menu-icon tf-icons bx bx-group'></i>
-                <div>Manage Categories</div>
-            </a>
-        </li>
-
-       
-        <li class="menu-item @IsActive("Publishers", "Admin")">
-            <a href="@Url.Action("Index", "Publishers", new { area = "Admin" })" class="menu-link">
-                <i class='menu-icon tf-icons bx bx-group'></i>
-                <div>Manage Publishers</div>
-            </a>
-        </li>
-        <!-- Authors list-->
-
-       
-        <!-- Apps & Pages -->
-        <li class="menu-header small text-uppercase">
-            <span class="menu-header-text">Orders & Payments</span>
-        </li>
-
-        <li class="menu-item @IsActive("Orders", "Admin")">
-            <a href="@Url.Action("Index", "Orders", new { area = "Admin" })" class="menu-link">
-                <i class="menu-icon tf-icons bx bx-envelope"></i>
-                <div>Orders</div>
-            </a>
-        </li>
-
-        <li class="menu-item @IsActive("Customers", "Admin")">
-            <a href="@Url.Action("Index", "Customers", new { area = "Admin" })" class="menu-link">
-                <i class='menu-icon tf-icons bx bx-group'></i>
-                <div>Customer</div>
-            </a>
-        </li>
-
-      
-
-        <!-- Components -->
-        <li class="menu-header small text-uppercase"><span class="menu-header-text">Reports</span></li>
-
-        <!-- User interface -->
-        <li class='menu-item @(currentPage.Contains("/admin/report") ? " active open" : "")  @(currentPage.Contains("/admin/report") ? " active open" : "")  @(currentPage.Contains("/admin/customerreport") ? " active open" : "") '>
-            <a href="javascript:void(0)" class="menu-link menu-toggle">
-                <i class="menu-icon tf-icons bx bx-box"></i>
-                <div>Reports</div>
+        <!-- Sales -->
+        <li class="menu-item @IsOpen("Orders", "Transaction", "BulkOrder", "RequestQuote")">
+            <a href="javascript:void(0);" class="menu-link menu-toggle">
+                <i class="menu-icon bx bx-cart"></i>
+                <div>Sales</div>
             </a>
             <ul class="menu-sub">
-                <li class="menu-item @IsActive("Report","Transaction","Admin")">
-                    <a href="javascript:void(0)" class="menu-link">
-                        <div>Transactions Report</div>
+                <li class="menu-item @IsActive("Orders", "Index", "Admin")">
+                    <a href="@Url.Action("Index", "Orders", new { area = "Admin" })" class="menu-link">
+                        <div>Orders</div>
                     </a>
                 </li>
-                <li class="menu-item @IsActive("CustomerReport","Admin")">
-                    <a href="javascript:void(0)" class="menu-link">
-                        <div>Customer Report</div>
+                <li class="menu-item @IsActive("Transaction", "Index", "Admin")">
+                    <a href="@Url.Action("Index", "Transaction", new { area = "Admin" })" class="menu-link">
+                        <div>Transactions</div>
+                    </a>
+                </li>
+                <li class="menu-item @IsActive("BulkOrder", "Index", "Admin")">
+                    <a href="@Url.Action("Index", "BulkOrder", new { area = "Admin" })" class="menu-link">
+                        <div>Bulk Orders</div>
+                    </a>
+                </li>
+                <li class="menu-item @IsActive("RequestQuote", "Index", "Admin")">
+                    <a href="@Url.Action("Index", "RequestQuote", new { area = "Admin" })" class="menu-link">
+                        <div>Request Quote</div>
                     </a>
                 </li>
             </ul>
         </li>
 
-        <!-- Forms & Tables -->
-        <li class="menu-header small text-uppercase"><span class="menu-header-text">System Settings</span></li>
-        <!-- Forms -->
-        <li class='menu-item @(currentPage.StartsWith("/admin/websitesettings") ? " active open" : "")  '>
+        <!-- Content Management -->
+        <li class="menu-item @IsOpen("CMSPage", "CMSVideo", "FAQ", "MessageTemplate")">
             <a href="javascript:void(0);" class="menu-link menu-toggle">
-                <i class="menu-icon tf-icons bx bx-detail"></i>
-                <div>System Settings</div>
+                <i class="menu-icon bx bx-edit-alt"></i>
+                <div>Content Management</div>
             </a>
             <ul class="menu-sub">
-               
-                <li class="menu-item @IsActive("WebsiteSettings","Admin")">
-                    <a href="/admin/websitesettings" class="menu-link">
-                        <div>Website Settings</div>
-                    </a>
-                </li>
-                <li class="menu-item @IsActive("AdminUsers", "Admin")" style="display:none">
-                    <a href="/admin/adminusers" class="menu-link">
-                        <div>Account Manager</div>
-                    </a>
-                </li>
+                <li class="menu-item @IsActive("CMSPage", "Index", "Admin")"><a href="@Url.Action("Index", "CMSPage", new { area = "Admin" })" class="menu-link"><div>CMS Pages</div></a></li>
+                <li class="menu-item @IsActive("CMSVideo", "Index", "Admin")"><a href="@Url.Action("Index", "CMSVideo", new { area = "Admin" })" class="menu-link"><div>CMS Videos</div></a></li>
+                <li class="menu-item @IsActive("FAQ", "Index", "Admin")"><a href="@Url.Action("Index", "FAQ", new { area = "Admin" })" class="menu-link"><div>FAQs</div></a></li>
+                <li class="menu-item @IsActive("MessageTemplate", "Index", "Admin")"><a href="@Url.Action("Index", "MessageTemplate", new { area = "Admin" })" class="menu-link"><div>Message Templates</div></a></li>
+            </ul>
+        </li>
 
+        <!-- Support -->
+        <li class="menu-item @IsOpen("Enquiry", "Support")">
+            <a href="javascript:void(0);" class="menu-link menu-toggle">
+                <i class="menu-icon bx bx-support"></i>
+                <div>Support & Communication</div>
+            </a>
+            <ul class="menu-sub">
+                <li class="menu-item @IsActive("Enquiry", "Index", "Admin")"><a href="@Url.Action("Index", "Enquiry", new { area = "Admin" })" class="menu-link"><div>Enquiries</div></a></li>
+                <li class="menu-item @IsActive("Support", "Index", "Admin")"><a href="@Url.Action("Index", "Support", new { area = "Admin" })" class="menu-link"><div>Support</div></a></li>
+            </ul>
+        </li>
+
+        <!-- Masters -->
+        <li class="menu-item @IsOpen("Author", "Category", "Country", "State", "SocialLink")">
+            <a href="javascript:void(0);" class="menu-link menu-toggle">
+                <i class="menu-icon bx bx-cog"></i>
+                <div>Masters</div>
+            </a>
+            <ul class="menu-sub">
+                <li class="menu-item @IsActive("Author", "Index", "Admin")"><a href="@Url.Action("Index", "Author", new { area = "Admin" })" class="menu-link"><div>Author</div></a></li>
+                <li class="menu-item @IsActive("Category", "Index", "Admin")"><a href="@Url.Action("Index", "Category", new { area = "Admin" })" class="menu-link"><div>Book Category</div></a></li>
+                <li class="menu-item @IsActive("Country", "Index", "Admin")"><a href="@Url.Action("Index", "Country", new { area = "Admin" })" class="menu-link"><div>Country</div></a></li>
+                <li class="menu-item @IsActive("State", "Index", "Admin")"><a href="@Url.Action("Index", "State", new { area = "Admin" })" class="menu-link"><div>States</div></a></li>
+                <li class="menu-item @IsActive("SocialLink", "Index", "Admin")"><a href="@Url.Action("Index", "SocialLink", new { area = "Admin" })" class="menu-link"><div>Social Links</div></a></li>
+            </ul>
+        </li>
+
+        <!-- Website Settings -->
+        <li class="menu-item @IsActive("WebsiteSetting", "Index", "Admin")">
+            <a href="@Url.Action("Index", "WebsiteSetting", new { area = "Admin" })" class="menu-link">
+                <i class="menu-icon bx bx-globe"></i>
+                <div>Website Settings</div>
+            </a>
+        </li>
+
+        <!-- Reports -->
+        <li class="menu-item @IsOpen("SalesReport", "CustomerReport", "BookPerformanceReport", "LicensingReport")">
+            <a href="javascript:void(0);" class="menu-link menu-toggle">
+                <i class="menu-icon bx bx-bar-chart-alt-2"></i>
+                <div>Reports</div>
+            </a>
+            <ul class="menu-sub">
+                <li class="menu-item @IsActive("SalesReport", "Index", "Admin")"><a href="@Url.Action("Index", "SalesReport", new { area = "Admin" })" class="menu-link"><div>Sales Reports</div></a></li>
+                <li class="menu-item @IsActive("CustomerReport", "Index", "Admin")"><a href="@Url.Action("Index", "CustomerReport", new { area = "Admin" })" class="menu-link"><div>Customer Reports</div></a></li>
+                <li class="menu-item @IsActive("BookPerformanceReport", "Index", "Admin")"><a href="@Url.Action("Index", "BookPerformanceReport", new { area = "Admin" })" class="menu-link"><div>Book Performance</div></a></li>
+                <li class="menu-item @IsActive("LicensingReport", "Index", "Admin")"><a href="@Url.Action("Index", "LicensingReport", new { area = "Admin" })" class="menu-link"><div>Licensing Reports</div></a></li>
             </ul>
         </li>
     </ul>

@@ -1,0 +1,89 @@
+﻿@model EBookStore.Web.Models.Author
+@{
+    bool isView = ViewBag.Mode == "view";
+}
+
+<div class="modal-dialog modal-lg">
+    <div class="modal-content">
+        <form asp-action="Save" method="post" enctype="multipart/form-data" id="authorForm">
+            @Html.AntiForgeryToken()
+
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    @(isView ? "View Author" : Model.id == 0 ? "Add Author" : "Edit Author")
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <input type="hidden" asp-for="id" />
+
+                <div class="mb-3">
+                    <label class="form-label">Name <span class="text-danger">*</span></label>
+                    <input asp-for="name" class="form-control" readonly="@isView" />
+                    <span asp-validation-for="name" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Content</label>
+                    <textarea asp-for="content" class="form-control" rows="4" readonly="@isView"></textarea>
+                    <span asp-validation-for="content" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Profile Image</label>
+                    @if (isView)
+                    {
+                        @if (!string.IsNullOrEmpty(Model.profile_image))
+                        {
+                            <img src="@Model.profile_image" alt="@Model.name" style="max-width:150px; max-height:150px;" />
+                        }
+                        else
+                        {
+                            <div class="text-muted">No image</div>
+                        }
+                    }
+                    else
+                    {
+                        <input asp-for="ProfileImageFile" type="file" class="form-control" accept="image/*" id="profileImageFileInput" />
+                        <div class="mt-2" id="profileImagePreviewContainer" style="display:@(string.IsNullOrEmpty(Model.profile_image) ? "none" : "block")">
+                            <img id="profileImagePreview" src="@Model.profile_image" style="max-width:150px; max-height:150px;" />
+                        </div>
+                    }
+                    <span asp-validation-for="ProfileImageFile" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                @if (!isView)
+                {
+                    <button type="submit" class="btn btn-primary">Save</button>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+<partial name="_ValidationScriptsPartial" />
+
+@section PageScripts {
+    <script>
+        // Live image preview for file upload
+        $(document).ready(function () {
+            $('#profileImageFileInput').on('change', function () {
+                var file = this.files[0];
+                if (file) {
+                    var reader = new FileReader();
+                    reader.onload = function (e) {
+                        $('#profileImagePreview').attr('src', e.target.result);
+                        $('#profileImagePreviewContainer').show();
+                    };
+                    reader.readAsDataURL(file);
+                } else {
+                    $('#profileImagePreviewContainer').hide();
+                }
+            });
+        });
+    </script>
+}

@@ -42,8 +42,7 @@ namespace EBookStore.Web.Controllers.Api
                                        sc.Name,
                                        sc.Slug,
                                        sc.Category_Description,
-                                       sc.Category_Image,
-                                       sc.SlugType,
+                                       sc.Category_Image
                                    })
                                    .ToList()
                            })

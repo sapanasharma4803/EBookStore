@@ -1,552 +1,176 @@
-﻿@{
-    ViewData["Title"] = "Dashboard - Analytics";
+﻿@model EBookStore.Web.DTOs.DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard Analytics";
 }
+
 @section VendorStyles {
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
     <link rel="stylesheet" href="~/vendor/libs/apex-charts/apex-charts.css" />
 }
+
 @section VendorScripts {
     <script src="~/vendor/libs/apex-charts/apexcharts.js"></script>
 }
+
+<style>
+    .summary-card {
+        color: #fff;
+        border-radius: 14px;
+        transition: all .3s ease;
+    }
+
+        .summary-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 10px 25px rgba(0,0,0,.15);
+        }
+
+    .bg-blue {
+        background: linear-gradient(45deg,#4facfe,#00f2fe);
+    }
+
+    .bg-green {
+        background: linear-gradient(45deg,#43e97b,#38f9d7);
+    }
+
+    .bg-purple {
+        background: linear-gradient(45deg,#667eea,#764ba2);
+    }
+
+    .bg-orange {
+        background: linear-gradient(45deg,#f7971e,#ffd200);
+    }
+    h6,h3{color:#fff;}
+</style>
+
+<!-- EXPORT + TOGGLE -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="btn-group" id="rangeToggle">
+        <button class="btn btn-outline-primary active" data-range="Monthly">Monthly</button>
+        <button class="btn btn-outline-primary" data-range="Weekly">Weekly</button>
+        <button class="btn btn-outline-primary" data-range="Daily">Daily</button>
+    </div>
+
+    <div>
+        <a href="/Admin/Dashboard/ExportExcel" class="btn btn-success me-2">
+            Export Excel
+        </a>
+        <a href="/Admin/Dashboard/ExportPdf" class="btn btn-danger">
+            Export PDF
+        </a>
+    </div>
+</div>
+
+<!-- SUMMARY CARDS -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card shadow text-white" style="background:linear-gradient(135deg,#36d1dc,#5b86e5)">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <h6>Total Customers</h6>
+                    <h3>@Model.Summary.TotalCustomers</h3>
+                </div>
+                <i class="fa-solid fa-users fa-3x opacity-50"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow text-white" style="background:linear-gradient(135deg,#43e97b,#38f9d7)">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <h6>Total Orders</h6>
+                    <h3>@Model.Summary.TotalTransactions</h3>
+                </div>
+                <i class="fa-solid fa-cart-shopping fa-3x opacity-50"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow text-white" style="background:linear-gradient(135deg,#667eea,#764ba2)">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <h6>Total Revenue</h6>
+                    <h3>₹@Model.Summary.TotalTransactionValue</h3>
+                </div>
+                <i class="fa-solid fa-indian-rupee-sign fa-3x opacity-50"></i>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow text-white" style="background:linear-gradient(135deg,#f7971e,#ffd200)">
+            <div class="card-body d-flex justify-content-between align-items-center">
+                <div>
+                    <h6>Total Books</h6>
+                    <h3>@Model.Summary.TotalBooks</h3>
+                </div>
+                <i class="fa-solid fa-book fa-3x opacity-50"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- REVENUE CHART -->
+<div class="card mb-4">
+    <div class="card-body">
+        <h5>Revenue Trend</h5>
+        <div id="revenueChart"></div>
+    </div>
+</div>
+
+<!-- TOP SELLING BOOKS -->
+<div class="card mb-4">
+    <div class="card-body">
+        <h5>Top Selling Books</h5>
+        <div id="topBooksChart"></div>
+    </div>
+</div>
+
+<!-- RECENT TRANSACTIONS -->
+<div class="card">
+    <div class="card-body">
+        <h5>Recent Transactions</h5>
+        <table class="table table-bordered mt-2">
+            <thead>
+                <tr>
+                    <th>Order No</th>
+                    <th>Customer</th>
+                    <th>Email</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in Model.Transactions)
+                {
+                    <tr>
+                        <td>@t.OrderNo</td>
+                        <td>@t.CustomerName</td>
+                        <td>@t.CustomerEmail</td>
+                        <td>₹@t.Total</td>
+                        <td>@t.Status</td>
+                        <td>@t.Date.ToString("dd/MM/yyyy")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
 @section PageScripts {
+    <script>
+        var revenueData = @Html.Raw(
+            System.Text.Json.JsonSerializer.Serialize(
+                Model.Summary.RevenueHistory.Select(x => new {
+                    month = x.Month,
+                    amount = x.Amount
+                })
+            )
+        );
+        var topBooks = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TopSellingBooks));
+    </script>
     <script src="~/js/dashboards-analytics.js"></script>
 }
-
-@* ************** Content ************** *@
-<div class="row">
-
-    <div class="col-lg-12 order-1">
-        <div class="row">
-            <div class="col-xxl-6 col-md-3 col-6 mb-6">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <div class="card-title d-flex align-items-start justify-content-between mb-4">
-                            <div class="avatar flex-shrink-0">
-                                <img src="~/img/icons/unicons/chart-success.png" alt="chart success" class="rounded">
-                            </div>
-                            <div class="dropdown" style="display:none">
-                                <button class="btn p-0" type="button" id="cardOpt3" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                    <i class="bx bx-dots-vertical-rounded text-muted"></i>
-                                </button>
-                                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="cardOpt3">
-                                    <a class="dropdown-item" href="javascript:void(0);">View More</a>
-                                    <a class="dropdown-item" href="javascript:void(0);">Delete</a>
-                                </div>
-                            </div>
-                        </div>
-                        <p class="mb-1">Customers</p>
-                        <h4 class="card-title mb-3">52600</h4>
-                        <small class="text-success fw-medium"><i class='bx bx-up-arrow-alt'></i> +25.80%</small>
-                    </div>
-                </div>
-            </div>
-            <div class="col-xxl-6 col-md-3 col-6 mb-6">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <div class="card-title d-flex align-items-start justify-content-between mb-4">
-                            <div class="avatar flex-shrink-0">
-                                <img src="~/img/icons/unicons/wallet-info.png" alt="wallet info" class="rounded">
-                            </div>
-                            <div class="dropdown" style="display:none">
-                                <button class="btn p-0" type="button" id="cardOpt6" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                    <i class="bx bx-dots-vertical-rounded text-muted"></i>
-                                </button>
-                                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="cardOpt6">
-                                    <a class="dropdown-item" href="javascript:void(0);">View More</a>
-                                    <a class="dropdown-item" href="javascript:void(0);">Delete</a>
-                                </div>
-                            </div>
-                        </div>
-                        <p class="mb-1">Total Transaction</p>
-                        <h4 class="card-title mb-3">2489</h4>
-                        <small class="text-success fw-medium"><i class='bx bx-up-arrow-alt'></i> +18.42%</small>
-                    </div>
-                </div>
-            </div>
-            <div class="col-xxl-6 col-md-3 col-6 mb-6">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <div class="card-title d-flex align-items-start justify-content-between mb-4">
-                            <div class="avatar flex-shrink-0">
-                                <img src="~/img/icons/unicons/paypal.png" alt="paypal" class="rounded">
-                            </div>
-                            <div class="dropdown" style="display:none">
-                                <button class="btn p-0" type="button" id="cardOpt4" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                    <i class="bx bx-dots-vertical-rounded text-muted"></i>
-                                </button>
-                                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="cardOpt4">
-                                    <a class="dropdown-item" href="javascript:void(0);">View More</a>
-                                    <a class="dropdown-item" href="javascript:void(0);">Delete</a>
-                                </div>
-                            </div>
-                        </div>
-                        <p class="mb-1">Total Transaction Value</p>
-                        <h4 class="card-title mb-3">₹65 K</h4>
-                        <small class="text-success fw-medium"><i class='bx bx-down-arrow-alt'></i> +14.82%</small>
-                    </div>
-                </div>
-            </div>
-            <div class="col-xxl-6 col-md-3 col-6 mb-6">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <div class="card-title d-flex align-items-start justify-content-between mb-4">
-                            <div class="avatar flex-shrink-0">
-                                <img src="~/img/icons/unicons/cc-primary.png" alt="Credit Card" class="rounded">
-                            </div>
-                            <div class="dropdown dnone" style="display:none">
-                                <button class="btn p-0" type="button" id="cardOpt1" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                    <i class="bx bx-dots-vertical-rounded text-muted"></i>
-                                </button>
-                                <div class="dropdown-menu" aria-labelledby="cardOpt1">
-                                    <a class="dropdown-item" href="javascript:void(0);">View More</a>
-                                    <a class="dropdown-item" href="javascript:void(0);">Delete</a>
-                                </div>
-                            </div>
-                        </div>
-                        <p class="mb-1">Total Books</p>
-                        <h4 class="card-title mb-3">5 k</h4>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-md-12 order-2 col-xxl-4" style="display:none">
-        <div class="row">
-            <div class="col-12 col-sm-6 col-md-3 col-lg-6 mb-6">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <div class="card-title d-flex align-items-start justify-content-between mb-4">
-                            <div class="avatar flex-shrink-0">
-                                <img src="~/img/icons/unicons/cc-primary.png" alt="computer" class="rounded">
-                            </div>
-                            <div class="dropdown">
-                                <button class="btn p-0" type="button" id="cardOpt5" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                    <i class="bx bx-dots-vertical-rounded text-muted"></i>
-                                </button>
-                                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="cardOpt5">
-                                    <a class="dropdown-item" href="javascript:void(0);">View More</a>
-                                    <a class="dropdown-item" href="javascript:void(0);">Delete</a>
-                                </div>
-                            </div>
-                        </div>
-                        <p class="mb-1">Total Transaction Volume</p>
-                        <h4 class="card-title mb-3">10,389</h4>
-                        <small class="text-success fw-medium"><i class="bx bx-up-arrow-alt"></i> +52.18%</small>
-                    </div>
-                </div>
-            </div>
-            <div class="col-12 col-sm-6 col-md-3 col-lg-6 mb-6">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <div class="card-title d-flex align-items-start justify-content-between mb-4">
-                            <div class="avatar flex-shrink-0">
-                                <img src="~/img/icons/unicons/cc-primary.png" alt="computer" class="rounded">
-                            </div>
-                            <div class="dropdown">
-                                <button class="btn p-0" type="button" id="cardOpt5" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                    <i class="bx bx-dots-vertical-rounded text-muted"></i>
-                                </button>
-                                <div class="dropdown-menu dropdown-menu-end" aria-labelledby="cardOpt5">
-                                    <a class="dropdown-item" href="javascript:void(0);">View More</a>
-                                    <a class="dropdown-item" href="javascript:void(0);">Delete</a>
-                                </div>
-                            </div>
-                        </div>
-                        <p class="mb-1">Total Transaction Value</p>
-                        <h4 class="card-title mb-3">₹250 K</h4>
-                        <small class="text-success fw-medium"><i class="bx bx-up-arrow-alt"></i> +32.18%</small>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-    </div>
-    <!-- Total Revenue -->
-    <div class="col-12 col-xxl-8 order-2 order-md-3 order-xxl-2 mb-6">
-        <div class="card">
-            <div class="row row-bordered g-0">
-                <div class="col-lg-8">
-                    <div class="card-header d-flex align-items-center justify-content-between">
-                        <div class="card-title mb-0">
-                            <h5 class="m-0 me-2">Total Value</h5>
-                        </div>
-                        <div class="dropdown" style="display:none">
-                            <button class="btn p-0" type="button" id="totalRevenue" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                <i class="bx bx-dots-vertical-rounded bx-lg text-muted"></i>
-                            </button>
-                            <div class="dropdown-menu dropdown-menu-end" aria-labelledby="totalRevenue">
-                                <a class="dropdown-item" href="javascript:void(0);">Select All</a>
-                                <a class="dropdown-item" href="javascript:void(0);">Refresh</a>
-                                <a class="dropdown-item" href="javascript:void(0);">Share</a>
-                            </div>
-                        </div>
-                    </div>
-                    <div id="totalRevenueChart" class="px-3"></div>
-                </div>
-                <div class="col-lg-4 d-flex align-items-center">
-                    <div class="card-body px-xl-9">
-                        <div id="growthChart"></div>
-                        <div class="text-center fw-medium my-6">62% Company Growth</div>
-
-                        <div class="d-flex gap-3 justify-content-between">
-                            <div class="d-flex">
-                                <div class="avatar me-2">
-                                    <span class="avatar-initial rounded-2 bg-label-primary"><i class="bx bx-wallet bx-lg text-primary"></i></span>
-                                </div>
-                                <div class="d-flex flex-column">
-                                    <small>
-                                        <script>
-                                            document.write(new Date().getFullYear() - 1)
-
-                                        </script>
-                                    </small>
-                                    <h6 class="mb-0">₹32.5k</h6>
-                                </div>
-                            </div>
-                            <div class="d-flex">
-                                <div class="avatar me-2">
-                                    <span class="avatar-initial rounded-2 bg-label-info"><i class="bx bx-wallet bx-lg text-info"></i></span>
-                                </div>
-                                <div class="d-flex flex-column">
-                                    <small>
-                                        <script>
-                                            document.write(new Date().getFullYear() - 2)
-
-                                        </script>
-                                    </small>
-                                    <h6 class="mb-0">₹41.2k</h6>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-    <!--/ Total Revenue -->
-
-</div>
-
-
-<div class="row">
-    <div class="col-xxl-7 mb-6">
-        <div class="card">
-            <div class="card-header d-flex align-items-center justify-content-between">
-                <h5 class="card-title m-0 me-2">New Customer</h5>
-                <div class="dropdown" style="display:none">
-                    <button class="btn text-muted p-0" type="button" id="teamMemberList" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                        <i class="bx bx-dots-vertical-rounded bx-lg"></i>
-                    </button>
-                    <div class="dropdown-menu dropdown-menu-end" aria-labelledby="teamMemberList">
-                        <a class="dropdown-item" href="javascript:void(0);">Select All</a>
-                        <a class="dropdown-item" href="javascript:void(0);">Refresh</a>
-                        <a class="dropdown-item" href="javascript:void(0);">Share</a>
-                    </div>
-                </div>
-            </div>
-            <div class="card-datatable table-responsive">
-                <table class="invoice-list-table table table-border-top-0">
-                    <thead>
-                        <tr>
-                            <th>Customer</th>
-                            <th>Contact No</th>
-                            <th>Create Date</th>
-                            <th class="cell-fit">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody class="table-border-bottom-0">
-                        <tr>
-                            <td>
-                                <div class="d-flex justify-content-start align-items-center">
-
-                                    <div class="d-flex flex-column">
-                                        <a href="pages-profile-user.html" class="text-heading text-truncate fw-medium">Neeraj</a>
-                                        <small class="text-truncate text-body">neeraj@gmailtest.com</small>
-                                    </div>
-                                </div>
-                            </td>
-                            <td>9876543210</td>
-                            <td>11/12/25</td>
-                            <td>
-                                <div class="d-flex align-items-center">
-                                    <div class="dropdown">
-                                        <a href="javascript:;" class="btn dropdown-toggle hide-arrow p-0" data-bs-toggle="dropdown" aria-expanded="false"><i class="bx bx-dots-vertical-rounded bx-md text-body"></i></a>
-                                        <div class="dropdown-menu dropdown-menu-end" style="">
-                                            <a href="javascript:void(0);" class="dropdown-item">View</a>
-                                           
-                                        </div>
-                                    </div>
-                                </div>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>
-                                <div class="d-flex justify-content-start align-items-center">
-
-                                    <div class="d-flex flex-column">
-                                        <a href="pages-profile-user.html" class="text-heading text-truncate fw-medium">Neeraj</a>
-                                        <small class="text-truncate text-body">neeraj@gmailtest.com</small>
-                                    </div>
-                                </div>
-                            </td>
-                            <td>9876543210</td>
-                            <td>11/12/25</td>
-                            <td>
-                                <div class="d-flex align-items-center">
-                                    <div class="dropdown">
-                                        <a href="javascript:;" class="btn dropdown-toggle hide-arrow p-0" data-bs-toggle="dropdown" aria-expanded="false"><i class="bx bx-dots-vertical-rounded bx-md text-body"></i></a>
-                                        <div class="dropdown-menu dropdown-menu-end" style="">
-                                            <a href="javascript:void(0);" class="dropdown-item">View</a>
-
-                                        </div>
-                                    </div>
-                                </div>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>
-                                <div class="d-flex justify-content-start align-items-center">
-
-                                    <div class="d-flex flex-column">
-                                        <a href="pages-profile-user.html" class="text-heading text-truncate fw-medium">Neeraj</a>
-                                        <small class="text-truncate text-body">neeraj@gmailtest.com</small>
-                                    </div>
-                                </div>
-                            </td>
-                            <td>9876543210</td>
-                            <td>11/12/25</td>
-                            <td>
-                                <div class="d-flex align-items-center">
-                                    <div class="dropdown">
-                                        <a href="javascript:;" class="btn dropdown-toggle hide-arrow p-0" data-bs-toggle="dropdown" aria-expanded="false"><i class="bx bx-dots-vertical-rounded bx-md text-body"></i></a>
-                                        <div class="dropdown-menu dropdown-menu-end" style="">
-                                            <a href="javascript:void(0);" class="dropdown-item">View</a>
-
-                                        </div>
-                                    </div>
-                                </div>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>
-                                <div class="d-flex justify-content-start align-items-center">
-
-                                    <div class="d-flex flex-column">
-                                        <a href="pages-profile-user.html" class="text-heading text-truncate fw-medium">Neeraj</a>
-                                        <small class="text-truncate text-body">neeraj@gmailtest.com</small>
-                                    </div>
-                                </div>
-                            </td>
-                            <td>9876543210</td>
-                            <td>11/12/25</td>
-                            <td>
-                                <div class="d-flex align-items-center">
-                                    <div class="dropdown">
-                                        <a href="javascript:;" class="btn dropdown-toggle hide-arrow p-0" data-bs-toggle="dropdown" aria-expanded="false"><i class="bx bx-dots-vertical-rounded bx-md text-body"></i></a>
-                                        <div class="dropdown-menu dropdown-menu-end" style="">
-                                            <a href="javascript:void(0);" class="dropdown-item">View</a>
-
-                                        </div>
-                                    </div>
-                                </div>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>
-                                <div class="d-flex justify-content-start align-items-center">
-
-                                    <div class="d-flex flex-column">
-                                        <a href="pages-profile-user.html" class="text-heading text-truncate fw-medium">Neeraj</a>
-                                        <small class="text-truncate text-body">neeraj@gmailtest.com</small>
-                                    </div>
-                                </div>
-                            </td>
-                            <td>9876543210</td>
-                            <td>11/12/25</td>
-                            <td>
-                                <div class="d-flex align-items-center">
-                                    <div class="dropdown">
-                                        <a href="javascript:;" class="btn dropdown-toggle hide-arrow p-0" data-bs-toggle="dropdown" aria-expanded="false"><i class="bx bx-dots-vertical-rounded bx-md text-body"></i></a>
-                                        <div class="dropdown-menu dropdown-menu-end" style="">
-                                            <a href="javascript:void(0);" class="dropdown-item">View</a>
-
-                                        </div>
-                                    </div>
-                                </div>
-                            </td>
-                        </tr>
-                       
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-</div>
-<div class="row">
-    <div class="col-xxl-7 mb-6">
-        <div class="card">
-            <div class="card-header d-flex align-items-center justify-content-between">
-                <h5 class="card-title m-0 me-2">Recent Transactions</h5>
-                <div class="dropdown" style="display:none">
-                    <button class="btn text-muted p-0" type="button" id="teamMemberList" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                        <i class="bx bx-dots-vertical-rounded bx-lg"></i>
-                    </button>
-                    <div class="dropdown-menu dropdown-menu-end" aria-labelledby="teamMemberList">
-                        <a class="dropdown-item" href="javascript:void(0);">Select All</a>
-                        <a class="dropdown-item" href="javascript:void(0);">Refresh</a>
-                        <a class="dropdown-item" href="javascript:void(0);">Share</a>
-                    </div>
-                </div>
-            </div>
-            <div class="card-datatable table-responsive">
-                <table class="invoice-list-table table table-border-top-0">
-                    <thead>
-                        <tr>
-                            <th>Order No</th>
-                            <th>Customer Details</th>
-                            <th>Total</th>
-                            <th>Order Status</th>
-                            <th>Date</th>
-                            <th class="cell-fit">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody class="table-border-bottom-0">
-                        <tr>
-                            <td>45</td>
-                            <td>
-                                <div class="d-flex justify-content-start align-items-center">
-
-                                    <div class="d-flex flex-column">
-                                        <a href="pages-profile-user.html" class="text-heading text-truncate fw-medium">Priyanka</a>
-                                        <small class="text-truncate text-body">priyanka@gmailtest.com</small>
-                                    </div>
-                                </div>
-                            </td>
-                            <td>₹12550</td>
-                            <td>Paid</td>
-                            <td>1/12/25</td>
-                            <td>
-                                <div class="d-flex align-items-center">
-                                    <div class="dropdown">
-                                        <a href="javascript:;" class="btn dropdown-toggle hide-arrow p-0" data-bs-toggle="dropdown" aria-expanded="false"><i class="bx bx-dots-vertical-rounded bx-md text-body"></i></a>
-                                        <div class="dropdown-menu dropdown-menu-end" style="">
-                                            <a href="javascript:void(0);" class="dropdown-item">View</a>
-                                           
-                                        </div>
-                                    </div>
-                                </div>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td>44</td>
-                            <td>
-                                <div class="d-flex justify-content-start align-items-center">
-
-                                    <div class="d-flex flex-column">
-                                        <a href="pages-profile-user.html" class="text-heading text-truncate fw-medium">Priyanka</a>
-                                        <small class="text-truncate text-body">priyanka@gmailtest.com</small>
-                                    </div>
-                                </div>
-                            </td>
-                            <td>₹1100</td>
-                            <td>Paid</td>
-                            <td>1/12/25</td>
-                            <td>
-                                <div class="d-flex align-items-center">
-                                    <div class="dropdown">
-                                        <a href="javascript:;" class="btn dropdown-toggle hide-arrow p-0" data-bs-toggle="dropdown" aria-expanded="false"><i class="bx bx-dots-vertical-rounded bx-md text-body"></i></a>
-                                        <div class="dropdown-menu dropdown-menu-end" style="">
-                                            <a href="javascript:void(0);" class="dropdown-item">View</a>
-
-                                        </div>
-                                    </div>
-                                </div>
-                            </td>
-                        </tr>
-                         <tr>
-                            <td>41</td>
-                            <td>
-                                <div class="d-flex justify-content-start align-items-center">
-
-                                    <div class="d-flex flex-column">
-                                        <a href="pages-profile-user.html" class="text-heading text-truncate fw-medium">Priyanka</a>
-                                        <small class="text-truncate text-body">priyanka@gmailtest.com</small>
-                                    </div>
-                                </div>
-                            </td>
-                            <td>₹12550</td>
-                            <td>Paid</td>
-                            <td>1/12/25</td>
-                            <td>
-                                <div class="d-flex align-items-center">
-                                    <div class="dropdown">
-                                        <a href="javascript:;" class="btn dropdown-toggle hide-arrow p-0" data-bs-toggle="dropdown" aria-expanded="false"><i class="bx bx-dots-vertical-rounded bx-md text-body"></i></a>
-                                        <div class="dropdown-menu dropdown-menu-end" style="">
-                                            <a href="javascript:void(0);" class="dropdown-item">View</a>
-                                           
-                                        </div>
-                                    </div>
-                                </div>
-                            </td>
-                        </tr>
-                         <tr>
-                            <td>35</td>
-                            <td>
-                                <div class="d-flex justify-content-start align-items-center">
-
-                                    <div class="d-flex flex-column">
-                                        <a href="pages-profile-user.html" class="text-heading text-truncate fw-medium">Priyanka</a>
-                                        <small class="text-truncate text-body">priyanka@gmailtest.com</small>
-                                    </div>
-                                </div>
-                            </td>
-                            <td>₹8550</td>
-                            <td>Paid</td>
-                            <td>1/12/25</td>
-                            <td>
-                                <div class="d-flex align-items-center">
-                                    <div class="dropdown">
-                                        <a href="javascript:;" class="btn dropdown-toggle hide-arrow p-0" data-bs-toggle="dropdown" aria-expanded="false"><i class="bx bx-dots-vertical-rounded bx-md text-body"></i></a>
-                                        <div class="dropdown-menu dropdown-menu-end" style="">
-                                            <a href="javascript:void(0);" class="dropdown-item">View</a>
-                                           
-                                        </div>
-                                    </div>
-                                </div>
-                            </td>
-                        </tr>
-                         <tr>
-                            <td>31</td>
-                            <td>
-                                <div class="d-flex justify-content-start align-items-center">
-
-                                    <div class="d-flex flex-column">
-                                        <a href="pages-profile-user.html" class="text-heading text-truncate fw-medium">Priyanka</a>
-                                        <small class="text-truncate text-body">priyanka@gmailtest.com</small>
-                                    </div>
-                                </div>
-                            </td>
-                            <td>₹5550</td>
-                            <td>Paid</td>
-                            <td>1/12/25</td>
-                            <td>
-                                <div class="d-flex align-items-center">
-                                    <div class="dropdown">
-                                        <a href="javascript:;" class="btn dropdown-toggle hide-arrow p-0" data-bs-toggle="dropdown" aria-expanded="false"><i class="bx bx-dots-vertical-rounded bx-md text-body"></i></a>
-                                        <div class="dropdown-menu dropdown-menu-end" style="">
-                                            <a href="javascript:void(0);" class="dropdown-item">View</a>
-                                           
-                                        </div>
-                                    </div>
-                                </div>
-                            </td>
-                        </tr>
-                       
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-</div>
-

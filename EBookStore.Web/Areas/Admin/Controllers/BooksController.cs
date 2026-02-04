@@ -1,62 +1,177 @@
-﻿using EBookStore.Web.Models;
+﻿using EBookStore.Web.DTOs;
+using EBookStore.Web.Helper;
 using EBookStore.Web.Service.Interfaces;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.RazorPages;
-using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Mvc.Rendering;
 
 namespace EBookStore.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
     public class BooksController : Controller
     {
-        private readonly ICategoryService _service;
+        private readonly IBookService _service;
+        private readonly IHttpContextAccessor _httpContextAccessor;
 
-        public BooksController(ICategoryService service)
+        public BooksController(IBookService service, IHttpContextAccessor httpContextAccessor)
         {
             _service = service;
+            _httpContextAccessor = httpContextAccessor;
         }
-        public IActionResult Index(string? search, bool? isActive, int page = 1, int pageSize = 10)
+
+        // =======================
+        // INDEX / GRID
+        // =======================
+        public async Task<IActionResult> Index(string? search, int page = 1, int pageSize = 20)
         {
+            var result = await _service.SearchAsync(search, page, pageSize);
+
             ViewBag.Search = search;
-            ViewBag.IsActive = isActive;
             ViewBag.Page = page;
             ViewBag.PageSize = pageSize;
-            ViewBag.Total = 0;
-            return View();
+            ViewBag.Total = result.Total;
+
+            var pagination = PaginationHelper.GetPaginationRange(result.Total, page, pageSize);
+            ViewBag.StartPage = pagination.startPage;
+            ViewBag.EndPage = pagination.endPage;
+
+            return View(result.Items);
         }
 
-        [HttpGet]
-        public async Task<IActionResult> Create()
+        // =======================
+        // CREATE / EDIT MODAL
+        // =======================
+        private async Task LoadDropdowns(BookDto model)
         {
-            ViewBag.Categories = await _service.SearchAsync("", null, 1, 9999);
-            ViewBag.Tags = "";
-            return View();
+            var authors = await _service.GetAuthorDropdownAsync();            
+            ViewBag.Authors = new SelectList(
+                authors,
+                "Key",
+                "Value",
+                model.AuthorId
+            );
+
+            ViewBag.CategoryTree = await _service.GetCategoryTreeAsync();
         }
 
-        [HttpGet]
-        public async Task<IActionResult> Edit()
+        public async Task<IActionResult> CreateEdit(int id, string mode = "edit")
         {
-            ViewBag.Categories = await _service.SearchAsync("", null, 1, 9999);
-            ViewBag.Tags = "";
-            ViewBag.ImageUrl = "";
-            return View();
+            BookDto model = id == 0
+                ? new BookDto { IsActive = true }
+                : await _service.GetByIdAsync(id) ?? new BookDto { IsActive = true };
+
+            ViewBag.Mode = mode;
+            await LoadDropdowns(model);
+
+            return PartialView("_CreateEdit", model);
+        }
+
+        // =======================
+        // SAVE (ADD / UPDATE)
+        // =======================
+        [HttpPost]
+        public async Task<IActionResult> Save(BookDto model, IFormFile? BannerImage, string? TagsRaw)
+        {
+            if (model.Prices == null || !model.Prices.Any())
+            {
+                await LoadDropdowns(model);
+                ModelState.AddModelError("Prices", "Please add at least one price");
+                return PartialView("_CreateEdit", model);
+            }
+            else
+            {
+                for (int i = 0; i < model.Prices.Count; i++)
+                {
+                    var p = model.Prices[i];
+
+                    if (!p.BookType.HasValue)
+                        ModelState.AddModelError($"Prices[{i}].BookType", "Format is required");
+
+                    if (!p.Currency.HasValue)
+                        ModelState.AddModelError($"Prices[{i}].Currency", "Currency is required");
+
+                    if (p.Price <= 0)
+                        ModelState.AddModelError($"Prices[{i}].Price", "Price must be greater than zero");
+                }
+            }
+
+            if (!ModelState.IsValid)
+            {
+                await LoadDropdowns(model);
+                return PartialView("_CreateEdit", model);
+            }
+
+            if (await _service.ExistsAsync(model.Title, model.Id))
+            {
+                ModelState.AddModelError("Title", "Book title already exists.");
+                await LoadDropdowns(model);
+                return PartialView("_CreateEdit", model);
+            }
+
+            model.Tags = TagsRaw?.Split(',', StringSplitOptions.RemoveEmptyEntries)
+                                .Select(t => t.Trim()).ToList() ?? new List<string>();
+
+            if (model.Id == 0)
+                await _service.AddAsync(model);
+            else
+                await _service.UpdateAsync(model);
+
+            if (BannerImage != null)
+                await SaveBannerImage(model.Id, BannerImage);
+
+            return Json(new { success = true });
+        }
+
+        // =======================
+        // DELETE
+        // =======================
+        [HttpPost]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            await _service.DeleteAsync(id);
+            return Json(new { success = true });
+        }
+
+        // =======================
+        // UPLOAD BOOK IMAGES
+        // =======================
+        [HttpGet]
+        public async Task<IActionResult> BookImages(int id)
+        {
+            var book = await _service.GetByIdAsync(id);
+            if (book == null) return NotFound();
+
+            return PartialView("_BookImages", book);
         }
 
         [HttpPost]
-        public async Task<IActionResult> Create(Book model)
+        public async Task<IActionResult> UploadBookImage(int bookId, List<IFormFile> images)
         {
-            ViewBag.Categories  = await _service.SearchAsync("", null, 1, 9999);
-            ViewBag.Tags = "";
-            return View();
+            await _service.UploadBookImagesAsync(bookId, images);
+            return RedirectToAction("Index");
         }
 
-        [HttpPost]
-        public async Task<IActionResult> Edit(Book model)
+        // =======================
+        // PRIVATE HELPER FOR BANNER
+        // =======================
+        private async Task SaveBannerImage(int bookId, IFormFile banner)
         {
-            ViewBag.Categories = await _service.SearchAsync("", null, 1, 9999);
-            ViewBag.Tags = "";
-            ViewBag.ImageUrl = "";
-            return View();
+            string folder = Path.Combine("wwwroot/upload/book_banner", bookId.ToString());
+            Directory.CreateDirectory(folder);
+
+            string ext = Path.GetExtension(banner.FileName);
+            string filePath = Path.Combine(folder, "banner" + ext);
+
+            using var fs = new FileStream(filePath, FileMode.Create);
+            await banner.CopyToAsync(fs);
+
+            //Build full hosting URL
+            var request = _httpContextAccessor.HttpContext!.Request;
+            var baseUrl = $"{request.Scheme}://{request.Host}";
+            var imageUrl = $"{baseUrl}/upload/book_banner/{bookId}/banner{ext}";
+
+            await _service.UpdateBannerAsync(
+                bookId,
+                imageUrl);
         }
     }
 }

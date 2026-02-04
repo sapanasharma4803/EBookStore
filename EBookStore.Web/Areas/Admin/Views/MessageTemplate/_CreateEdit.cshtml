@@ -1,0 +1,66 @@
+﻿@model EBookStore.Web.Models.MessageTemplate
+@{
+    bool isView = ViewBag.Mode == "view";
+    var types = ViewBag.TemplateTypes as List<string>;
+}
+<div class="modal-dialog modal-lg">
+    <div class="modal-content">
+        <form asp-action="Save" method="post" id="messageTemplateForm">
+            @Html.AntiForgeryToken()
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    @(isView ? "View Template" : Model.MessageTemplateId == 0 ? "Add Template" : "Edit Template")
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" asp-for="MessageTemplateId" />
+                <div class="mb-3">
+                    <label class="form-label">Template Name <span class="text-danger">*</span></label>
+                    <input asp-for="TemplateName" class="form-control" readonly="@isView" />
+                    <span asp-validation-for="TemplateName" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Type <span class="text-danger">*</span></label>
+                    <select asp-for="Type" class="form-control"
+                            disabled="@(isView ? "disabled" : null)">
+                    <option value="">-- Select Type --</option>
+                        @if (types != null)
+                        {
+                            foreach (var t in types)
+                            {
+                                <option value="@t" selected="@(Model.Type == t ? "selected" : null)">
+                                    @t
+                                </option>
+                            }
+                        }
+                    </select>
+                    @if (isView)
+                    {
+                        <input type="hidden" asp-for="Type" />
+                    }
+                    <span asp-validation-for="Type" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Subject</label>
+                    <input asp-for="Subject" class="form-control" readonly="@isView" />
+                    <span asp-validation-for="Subject" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Body</label>
+                    <textarea asp-for="Body" class="form-control" rows="5" readonly="@isView"></textarea>
+                    <span asp-validation-for="Body" class="text-danger"></span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                @if (!isView)
+                {
+                    <button type="submit" class="btn btn-primary">Save</button>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+<partial name="_ValidationScriptsPartial" />

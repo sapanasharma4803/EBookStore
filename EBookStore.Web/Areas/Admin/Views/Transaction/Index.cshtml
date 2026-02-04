@@ -1,0 +1,164 @@
+﻿@using EBookStore.Web.Models.Enum
+@model IEnumerable<EBookStore.Web.Models.Transaction>
+@{
+    ViewData["Title"] = "Transactions";
+    int total = ViewBag.Total;
+    int page = ViewBag.Page;
+    int pageSize = ViewBag.PageSize;
+    int totalPages = (int)Math.Ceiling(total / (double)pageSize);
+}
+
+<div class="row">
+    <div class="col-xxl-12 mb-6">
+        <div class="card">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <h5 class="card-title m-0 me-2">Transactions</h5>
+            </div>
+
+            <div class="card-body">
+                <form method="get" class="mb-3">
+                    <div class="input-group">
+                        <input type="text" name="search" value="@ViewBag.Search" class="form-control" placeholder="Search by Invoice, Name or Phone">
+                        <button class="btn btn-primary" type="submit">Search</button>
+                    </div>
+                </form>
+
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Invoice ID</th>
+                                <th>Customer</th>
+                                <th>Phone</th>
+                                <th>Grand Total</th>
+                                <th>Payment Status</th>
+                                <th>Shipping Status</th>
+                                <th>Created On</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model != null && Model.Any())
+                            {
+                                foreach (var item in Model)
+                                {
+                                    <tr>
+                                        <td>@item.InvoiceId</td>
+                                        <td>@item.CustomerName</td>
+                                        <td>@item.CustomerPhone</td>
+                                        <td>₹ @item.GrandTotal</td>
+
+                                        <!-- Inline Payment Status -->
+                                        <td>
+                                            <select class="form-select payment-status" data-id="@item.TransactionId">
+                                                @foreach (PaymentStatus status in Enum.GetValues(typeof(PaymentStatus)))
+                                                {
+                                                    <option value="@status" selected="@(status == item.PaymentStatus)">
+                                                        @status
+                                                    </option>
+                                                }
+                                            </select>
+                                        </td>
+
+                                        <!-- Inline Shipping Status -->
+                                        <td>
+                                            <select class="form-select shipping-status" data-id="@item.TransactionId">
+                                                @foreach (ShippingStatus status in Enum.GetValues(typeof(ShippingStatus)))
+                                                {
+                                                    <option value="@status" selected="@(status == item.ShippingStatus)">
+                                                        @status
+                                                    </option>
+                                                }
+                                            </select>
+                                        </td>
+
+                                        <td>@item.CreateDate.ToString("dd MMM yyyy")</td>
+
+                                        <td class="text-center">
+                                            <a class="btn btn-sm btn-info" asp-action="Details" asp-route-id="@item.TransactionId">View</a>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="8" class="text-center">No records found.</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Pagination -->
+            @if (totalPages > 1)
+            {
+                <div class="card-footer">
+                    <nav>
+                        <ul class="pagination justify-content-end">
+                            @if (page > 1)
+                            {
+                                <li class="page-item"><a class="page-link" asp-action="Index" asp-route-page="1" asp-route-search="@ViewBag.Search">&laquo;&laquo;</a></li>
+                                <li class="page-item"><a class="page-link" asp-action="Index" asp-route-page="@(page - 1)" asp-route-search="@ViewBag.Search">&laquo;</a></li>
+                            }
+                            @for (var i = ViewBag.StartPage; i <= ViewBag.EndPage; i++)
+                            {
+                                <li class="page-item @(i == page ? "active" : "")">
+                                    <a class="page-link" asp-action="Index" asp-route-page="@i" asp-route-search="@ViewBag.Search">@i</a>
+                                </li>
+                            }
+                            @if (page < totalPages)
+                            {
+                                <li class="page-item"><a class="page-link" asp-action="Index" asp-route-page="@(page + 1)" asp-route-search="@ViewBag.Search">&raquo;</a></li>
+                                <li class="page-item"><a class="page-link" asp-action="Index" asp-route-page="@totalPages" asp-route-search="@ViewBag.Search">&raquo;&raquo;</a></li>
+                            }
+                        </ul>
+                    </nav>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section PageScripts {
+    <script>
+        function showSuccess(element) {
+            const row = element.closest("tr");
+            let msg = row.querySelector(".status-msg");
+            if (!msg) {
+                msg = document.createElement("div");
+                msg.classList.add("status-msg", "text-success", "small", "mt-1");
+                row.querySelector("td:last-child").appendChild(msg);
+            }
+            msg.textContent = "Status updated successfully!";
+            setTimeout(() => msg.textContent = "", 2000);
+        }
+
+        // Payment Status AJAX
+        document.querySelectorAll(".payment-status").forEach(select => {
+            select.addEventListener("change", function () {
+                fetch('/Admin/Transaction/UpdatePaymentStatus', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: `id=${this.dataset.id}&status=${this.value}`
+                })
+                .then(res => res.json())
+                .then(res => { if (res.success) showSuccess(this); });
+            });
+        });
+
+        // Shipping Status AJAX
+        document.querySelectorAll(".shipping-status").forEach(select => {
+            select.addEventListener("change", function () {
+                fetch('/Admin/Transaction/UpdateShippingStatus', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: `id=${this.dataset.id}&status=${this.value}`
+                })
+                .then(res => res.json())
+                .then(res => { if (res.success) showSuccess(this); });
+            });
+        });
+    </script>
+}

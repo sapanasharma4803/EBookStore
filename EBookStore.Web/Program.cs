@@ -4,6 +4,7 @@ using EBookStore.Web.Middleware;
 using EBookStore.Web.Service;
 using EBookStore.Web.Service.Interfaces;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
@@ -11,8 +12,8 @@ using Serilog;
 using Serilog.Events;
 
 var builder = WebApplication.CreateBuilder(args);
-
 builder.Services.AddResponseCompression();
+builder.Services.AddHttpContextAccessor();
 
 // Add services to the container.
 builder.Services.AddControllersWithViews();
@@ -76,6 +77,36 @@ builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<ISiteSettingService, SiteSettingService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 
+builder.Services.AddScoped<IAcademicPartnershipService, AcademicPartnershipService>();
+builder.Services.AddScoped<ICertificationService, CertificationService>();
+builder.Services.AddScoped<IEnquiryService, EnquiryService>();
+builder.Services.AddScoped<ILibrarylicensingService, LibrarylicensingService>();
+builder.Services.AddScoped<IRequestquoteService, RequestquoteService>();
+builder.Services.AddScoped<ISupportService, SupportService>();
+builder.Services.AddScoped<ICountryService, CountryService>();
+builder.Services.AddScoped<IStateService, StateService>();
+builder.Services.AddScoped<IRoleService, RoleService>();
+builder.Services.AddScoped <ICustomerService, CustomerService>();
+builder.Services.AddScoped <IOrderService, OrderService>();
+builder.Services.AddScoped <IMessageTemplateService,MessageTemplateService>();
+builder.Services.AddScoped <ISocialLinkService, SocialLinkService>();
+builder.Services.AddScoped <IBulkOrderService, BulkOrderService>();
+builder.Services.AddScoped <IAuthorService, AuthorService>();
+builder.Services.AddScoped <IWebsiteSettingService, WebsiteSettingService>();
+
+builder.Services.AddScoped<ICmsPageService, CmsPageService>();
+builder.Services.AddScoped<ICmsVideoService, CmsVideoService>();
+builder.Services.AddScoped<IFaqService, FaqService>();
+builder.Services.AddScoped<ITransactionService, TransactionService>();
+
+builder.Services.AddScoped<ISalesReportService, SalesReportService>();
+builder.Services.AddScoped<IBookPerformanceReportService, BookPerformanceReportService>();
+builder.Services.AddScoped<ICustomerReportService, CustomerReportService>();
+builder.Services.AddScoped<ILicensingReportService, LicensingReportService>();
+builder.Services.AddScoped<IDashboardService, DashboardService>();
+
+builder.Services.AddScoped<IAdminUserService, AdminUserService>();
+builder.Services.AddScoped<IBookService, BookService>();
 
 builder.Services.Configure<EncryptionSettings>(
     builder.Configuration.GetSection("EncryptionSettings"));
@@ -152,11 +183,77 @@ if (app.Environment.IsDevelopment() || app.Environment.IsStaging())
     });
 }
 app.UseHttpsRedirection();
+app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(
+    Path.Combine(app.Environment.WebRootPath, "upload/author")),
+    RequestPath = "/upload/author"
+});
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(
+    Path.Combine(app.Environment.WebRootPath, "upload/book")),
+    RequestPath = "/upload/book"
+});
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(
+    Path.Combine(app.Environment.WebRootPath, "upload/book_banner")),
+    RequestPath = "/upload/book_banner"
+});
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(
+    Path.Combine(app.Environment.WebRootPath, "upload/category")),
+    RequestPath = "/upload/category"
+});
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(
+    Path.Combine(app.Environment.WebRootPath, "upload/category_banner")),
+    RequestPath = "/upload/category_banner"
+});
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(
+    Path.Combine(app.Environment.WebRootPath, "upload/certificate")),
+    RequestPath = "/upload/certificate"
+});
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(
+    Path.Combine(app.Environment.WebRootPath, "upload/cmspage")),
+    RequestPath = "/upload/cmspage"
+});
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(
+    Path.Combine(app.Environment.WebRootPath, "upload/cmsvideo")),
+    RequestPath = "/upload/cmsvideo"
+});
 app.UseStaticFiles(new StaticFileOptions
 {
     FileProvider = new PhysicalFileProvider(
     Path.Combine(app.Environment.WebRootPath, "upload/profile")),
     RequestPath = "/upload/profile"
+});
+
+var contentTypeProvider = new FileExtensionContentTypeProvider();
+contentTypeProvider.Mappings[".svg"] = "image/svg+xml";
+
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(
+        Path.Combine(app.Environment.WebRootPath, "upload", "state")),
+    RequestPath = "/upload/state",
+    ServeUnknownFileTypes = true,
+    DefaultContentType = "image/svg+xml",
+    ContentTypeProvider = contentTypeProvider,
+    OnPrepareResponse = ctx =>
+    {
+        ctx.Context.Response.Headers["Access-Control-Allow-Origin"] = "*";
+    }
 });
 
 app.UseRouting();

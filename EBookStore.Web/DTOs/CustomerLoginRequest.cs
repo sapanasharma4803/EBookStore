@@ -16,5 +16,4 @@ namespace EBookStore.Web.DTOs
         public string AccessToken { get; set; } = null!;
         public DateTime ExpiresAt { get; set; }
     }
-
 }
