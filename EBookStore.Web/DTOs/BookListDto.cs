@@ -72,6 +72,7 @@ namespace EBookStore.Web.DTOs
         public List<BookPriceDto> Prices { get; set; } = new();
 
         public List<BookImageDto>? Images { get; set; }
+        public List<BookStateDto> BookStates { get; set; } = new();
     }
 
     public class CategoryTreeDto

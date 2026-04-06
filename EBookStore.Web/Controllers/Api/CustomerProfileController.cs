@@ -8,8 +8,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 
-[Route("api/customers")]
+[Authorize]
 [ApiController]
+[Route("api/customers")]
 public class CustomerProfileController : ControllerBase
 {
     private readonly MyDBContext _context;
@@ -39,13 +40,13 @@ public class CustomerProfileController : ControllerBase
         return int.Parse(id);
     }
 
-    // 🔹 GET: api/customers
-    //[Authorize]
+    // 🔹 GET: api/customers    
     [HttpGet]
     public async Task<IActionResult> GetCustomerProfile()
     {
-        //int customerId = GetCustomerId(); // ✅ from JWT
-        int customerId = 1;
+        //var userId = User.FindFirst("UserId")?.Value;
+        //int customerId = !string.IsNullOrEmpty(userId)? int.Parse(userId):0;       
+        int customerId =GetCustomerId();
 
         var user = await _context.Customers
             .Where(x => x.CustomerId == customerId)
@@ -85,7 +86,8 @@ public class CustomerProfileController : ControllerBase
 
         model.Addresses ??= new List<CustomerDeliveryAddressDto>();
 
-        int customerId = 1;
+        var userId = User.FindFirst("UserId")?.Value;
+        int customerId = !string.IsNullOrEmpty(userId) ? int.Parse(userId) : 1;
 
         var customer = await _context.Customers
             .Include(x => x.customerdeliveryaddresses)
@@ -136,7 +138,8 @@ public class CustomerProfileController : ControllerBase
         if (file == null || file.Length == 0)
             return BadRequest("Invalid image file");
 
-        int customerId = 1;
+        var userId = User.FindFirst("UserId")?.Value;
+        int customerId = !string.IsNullOrEmpty(userId) ? int.Parse(userId) : 1;
 
         var user = await _context.Customers.FindAsync(customerId);
         if (user == null)
@@ -165,30 +168,49 @@ public class CustomerProfileController : ControllerBase
         });
     }
 
-    // 🔹 POST: api/customers/customer-change-password
+    // 🔹 POST: api/customers/customer-change-password   
     [HttpPost("customer-change-password")]
     public async Task<IActionResult> CustomerChangePassword(
         [FromBody] ChangePasswordDto model)
     {
+        // 1️⃣ Basic validation
         if (model.NewPassword != model.ConfirmPassword)
             return BadRequest("Passwords do not match");
 
-        int customerId = 1;
+        if (model.NewPassword.Length < 8)
+            return BadRequest("Password must be at least 8 characters long");
 
+        // 2️⃣ Extract user safely
+        var userIdClaim = User.FindFirst("UserId")?.Value;
+        if (string.IsNullOrEmpty(userIdClaim))
+            return Unauthorized();
+
+        int customerId = int.Parse(userIdClaim);
+
+        // 3️⃣ Load credential
         var credential = await _context.CustomerCredentials
             .FirstOrDefaultAsync(x => x.CustomerId == customerId);
 
-        if (credential == null ||
-            !_userService.VerifyPassword(model.CurrentPassword, credential.PasswordHash))
+        if (credential == null)
+            return Unauthorized();
+
+        // 4️⃣ Verify current password
+        if (!_userService.VerifyPassword(
+                model.CurrentPassword,
+                credential.PasswordHash))
         {
             return BadRequest("Current password is incorrect");
         }
 
+        // 5️⃣ Update password
         credential.PasswordHash =
             _userService.HashPassword(model.NewPassword);
 
         await _context.SaveChangesAsync();
 
-        return Ok(new { message = "Password changed successfully" });
+        return Ok(new
+        {
+            message = "Password changed successfully. Please login again."
+        });
     }
 }

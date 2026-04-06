@@ -1,0 +1,217 @@
+﻿@model EBookStore.Web.Models.CreateFactBook
+@{
+    bool isView = ViewBag.Mode == "view";
+}
+
+<div class="modal-dialog modal-lg">
+    <div class="modal-content">
+        <div asp-validation-summary="All" class="text-danger mb-2"></div>
+        <input type="hidden" asp-for="Id" />
+        <form asp-action="Save"
+              method="post"
+              enctype="multipart/form-data"
+              id="factBookForm">
+
+            @Html.AntiForgeryToken()
+
+            <!-- HEADER -->
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    @(isView ? "View Fact Book"
+                                        : Model.Id == 0 ? "Add Fact Book" : "Edit Fact Book")
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <!-- BODY -->
+            <div class="modal-body">
+
+                <input type="hidden" asp-for="Id" />
+
+                <!-- STATE -->
+                <div class="mb-3">
+                    <label class="form-label">
+                        State <span class="text-danger">*</span>
+                    </label>
+                    <select asp-for="StateId"
+                            id="stateSelect"
+                            class="form-select"
+                            disabled="@(isView)">
+                        <option value="">-- Select State --</option>
+                        @foreach (var s in ViewBag.States)
+                        {
+                            <option value="@s.Id">@s.Name</option>
+                        }
+                    </select>
+                    <span asp-validation-for="StateId" class="text-danger"></span>
+                </div>
+
+                <!-- DISTRICT -->
+                <div class="mb-3">
+                    <label class="form-label">
+                        District <span class="text-danger">*</span>
+                    </label>
+                    <select asp-for="DistrictId"
+                            id="districtSelect"
+                            class="form-select"
+                            disabled="@(isView)">
+                        <option value="">-- Select District --</option>
+                    </select>
+                    <span asp-validation-for="DistrictId" class="text-danger"></span>
+                </div>
+
+                <!-- TEMPLATE -->
+                <div class="mb-3">
+                    <label class="form-label">
+                        Template Format <span class="text-danger">*</span>
+                    </label>
+                    <select asp-for="TemplateFormatId"
+                            class="form-select"
+                            disabled="@(isView)">
+                        <option value="">-- Select Template --</option>
+                        @foreach (var t in ViewBag.TemplateFormats)
+                        {
+                            <option value="@t.Id">@t.Name</option>
+                        }
+                    </select>
+                    <span asp-validation-for="TemplateFormatId" class="text-danger"></span>
+                </div>
+
+                <!-- IMAGE -->
+                @* <div class="mb-3"> *@
+                    @* <label class="form-label">
+                        Upload Image
+                        @if (Model.Id == 0)
+                        {
+                            <span class="text-danger">*</span>
+                        }
+                    </label> *@
+
+                    @* @if (isView && !string.IsNullOrEmpty(Model.UploadImageUrl))
+                    {
+                        <img src="@Model.UploadImageUrl"
+                             class="img-thumbnail"
+                             style="max-height:150px" />
+                    }
+                    else if (!isView)
+                    {
+                        <input type="file"
+                               name="ImageFile"
+                               class="form-control"
+                               accept="image/*" />
+                        <span asp-validation-for="ImageFile" class="text-danger"></span>
+                    } *@
+                @* </div> *@
+
+                <!-- EXCEL -->
+                <div class="mb-3">
+                    <label class="form-label">
+                        Upload Files
+                        @if (Model.Id == 0)
+                        {
+                            <span class="text-danger">*</span>
+                        }
+                    </label>
+
+                    @if (!isView)
+                    {
+                        <input type="file"
+                               name="ExcelFiles"
+                               class="form-control"
+                               multiple
+                               accept=".zip,.xlsx,.xls,.docx,.jpg,.jpeg,.png" />
+                        <span asp-validation-for="ExcelFiles" class="text-danger"></span>
+                    }
+                </div>
+
+            </div>
+
+            <!-- FOOTER -->
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+                    Close
+                </button>
+
+                @if (!isView)
+                {
+                    <button type="submit" class="btn btn-primary">
+                        Save
+                    </button>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+<partial name="_ValidationScriptsPartial" />
+
+<script>
+    (function () {
+
+        function loadDistricts(stateId, selected) {
+            const ddl = $('#districtSelect');
+            ddl.html('<option value="">-- Select District --</option>');
+
+            if (!stateId) return;
+
+            $.get('/Admin/CreateFactBook/GetDistrictsByState',
+                { stateId },
+                function (data) {
+                    data.forEach(d => {
+                        ddl.append(`<option value="${d.id}">${d.name}</option>`);
+                    });
+                    if (selected) ddl.val(selected);
+                });
+        }
+
+        $(document).on('change', '#stateSelect', function () {
+            loadDistricts($(this).val(), null);
+        });
+
+        const s = '@Model.StateId';
+        const d = '@Model.DistrictId';
+        if (s && s !== '0') loadDistricts(s, d);
+
+        // 🔥 AJAX SUBMIT
+        $('#factBookForm').on('submit', function (e) {
+            e.preventDefault();
+
+            const formData = new FormData(this);
+            toggleSpinner(true);
+
+            $.ajax({
+                url: this.action,
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function (res) {
+
+                    toggleSpinner(false);
+
+                    if (res.success) {
+                        $('#factBookModal').modal('hide');
+                        showToast(res.message, true);
+                        reloadFactBookGrid();
+                    }
+                    else if (res.validation) {
+                        $('#factBookModal').html(res.html);
+
+                        if (res.message) {
+                            showToast(res.message, false); // ✅ duplicate message here
+                        }
+                    }
+                    else {
+                        showToast(res.message || 'Save failed', false);
+                    }
+                },
+                error: function () {
+                    toggleSpinner(false);
+                    showToast('Server error', false);
+                }
+            });
+        });
+    })();
+</script>

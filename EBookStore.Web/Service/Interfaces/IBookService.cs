@@ -1,4 +1,5 @@
 ﻿using EBookStore.Web.DTOs;
+using EBookStore.Web.Models;
 
 namespace EBookStore.Web.Service.Interfaces
 {
@@ -22,5 +23,21 @@ namespace EBookStore.Web.Service.Interfaces
 
         Task UploadBookImagesAsync(int bookId, List<IFormFile> images);
         Task UpdateBannerAsync(int bookId, string bannerUrl);
+
+        Task SaveBookStatesAsync(int bookId, List<BookStateDto> states);
+        Task UploadBookStateImageAsync(
+            int bookId,
+            int stateId,
+            int? districtId,
+            IFormFile image);
+        Task UpdateBookStateImage(
+            int bookId,
+            int stateId,
+            int? districtId,
+            string imageUrl);
+        Task RemoveBookStateAsync(int id);
+
+        Task<List<States>> GetActiveStatesAsync();
+        Task<List<District>> GetActiveDistrictsAsync(int StateId);
     }
 }

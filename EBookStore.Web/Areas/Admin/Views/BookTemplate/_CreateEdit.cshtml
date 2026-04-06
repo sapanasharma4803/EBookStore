@@ -1,0 +1,63 @@
+﻿@model EBookStore.Web.Models.BookTemplate
+@{
+    string mode = ViewBag.Mode?.ToString() ?? "edit";
+    bool isView = mode == "view";
+}
+<div class="modal-dialog modal-lg">
+    <div class="modal-content">
+        <form asp-action="Save" method="post" id="templateForm">
+            @Html.AntiForgeryToken()
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    @(isView ? "View Book Template"
+                                        : Model.Id == 0 ? "Add Book Template"
+                                        : "Edit Book Template")
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" asp-for="Id" />
+                <div class="mb-3">
+                    <label class="form-label">
+                        Template Name <span class="text-danger">*</span>
+                    </label>
+                    <input asp-for="Name"
+                           class="form-control"
+                           readonly="@(isView ? "readonly" : null)" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">
+                        Template Format <span class="text-danger">*</span>
+                    </label>
+                    <select asp-for="TemplateFormatId"
+                            class="form-select"
+                            asp-items="@(new SelectList(ViewBag.TemplateFormats, "Id", "Name"))"
+                            disabled="@(isView ? "disabled" : null)">
+                        <option value="">-- Select Format --</option>
+                    </select>
+
+                    @if (isView)
+                    {
+                        <input type="hidden" asp-for="TemplateFormatId" />
+                    }
+                    <span asp-validation-for="TemplateFormatId" class="text-danger"></span>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    Close
+                </button>
+
+                @if (!isView)
+                {
+                    <button type="submit" class="btn btn-primary">
+                        Save
+                    </button>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+<partial name="_ValidationScriptsPartial" />

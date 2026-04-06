@@ -1,137 +1,157 @@
 ﻿using EBookStore.Web.Base;
 using EBookStore.Web.Data;
 using EBookStore.Web.DTOs;
-using EBookStore.Web.Models;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace EBookStore.Web.Controllers.Api
 {
-    [Route("api/books")]
     [ApiController]
+    [Route("api/books")]
     public class BookController : BaseApiController
     {
         private readonly MyDBContext _context;
-        private readonly IConfiguration _configuration;
 
-        public BookController(MyDBContext context, IConfiguration configuration)
+        public BookController(MyDBContext context)
         {
             _context = context;
-            _configuration = configuration;
         }
 
+        // =========================================================
         // GET: api/books
+        // =========================================================
         [HttpGet]
         public async Task<IActionResult> GetBooks(
-                [FromQuery] string? categorySlug,
-                [FromQuery] string? formatSlug,
-                [FromQuery] string? stateSlug,
-                [FromQuery] string? search,
-                [FromQuery] int page = 1,
-                [FromQuery] int pageSize = 20)
+            [FromQuery] string? categorySlug,
+            [FromQuery] string? formatSlug,
+            [FromQuery] string? stateSlug,
+            [FromQuery] string? search,
+            [FromQuery] int page = 1,
+            [FromQuery] int pageSize = 20)
         {
-            var query = _context.Books
+            // -----------------------------------------------------
+            // STEP 1: FILTER ONLY BOOK IDS (NO JOINS)
+            // -----------------------------------------------------
+            IQueryable<int> bookIdsQuery = _context.Books
                 .AsNoTracking()
                 .Where(b => b.IsActive)
-                .AsQueryable();
+                .Select(b => b.Id);
 
-            // 🔹 Genre
-            if (!string.IsNullOrEmpty(categorySlug))
+            if (!string.IsNullOrWhiteSpace(categorySlug))
             {
-                var categoryId = await _context.category
-                    .Where(c => c.Slug == categorySlug)
-                    .Select(c => c.Id)
-                    .FirstOrDefaultAsync();
-
-                query = query.Where(b =>
-                    b.BookCategories.Any(bc => bc.CategoryId == categoryId));
+                bookIdsQuery = bookIdsQuery.Where(id =>
+                    _context.BookCategories.Any(bc =>
+                        bc.BookId == id &&
+                        bc.Category.Slug == categorySlug));
             }
 
-            // 🔹 Format
-            if (!string.IsNullOrEmpty(formatSlug))
+            if (!string.IsNullOrWhiteSpace(formatSlug))
             {
-                var formatId = await _context.category
-                    .Where(c => c.Slug == formatSlug)
-                    .Select(c => c.Id)
-                    .FirstOrDefaultAsync();
-
-                query = query.Where(b =>
-                    b.BookCategories.Any(bc => bc.CategoryId == formatId));
+                bookIdsQuery = bookIdsQuery.Where(id =>
+                    _context.BookCategories.Any(bc =>
+                        bc.BookId == id &&
+                        bc.Category.Slug == formatSlug));
             }
 
-            // 🔹 State
-            if (!string.IsNullOrEmpty(stateSlug))
+            if (!string.IsNullOrWhiteSpace(stateSlug))
             {
-                var stateId = await _context.States
-                    .Where(s => s.Name.Replace(" ", "-").ToLower() == stateSlug)
-                    .Select(s => s.Id)
-                    .FirstOrDefaultAsync();
-
-                query = query.Where(b =>
+                bookIdsQuery = bookIdsQuery.Where(id =>
                     _context.BookStates.Any(bs =>
-                        bs.BookId == b.Id && bs.StateId == stateId));
+                        bs.BookId == id &&
+                        bs.IsActive &&
+                        bs.State.Name.Replace(" ", "-").ToLower() == stateSlug));
             }
 
-            // 🔹 Search
             if (!string.IsNullOrWhiteSpace(search))
             {
-                query = query.Where(b =>
-                    b.Title.Contains(search) ||
-                    b.Author.name!.Contains(search) ||
-                    b.ISBN!.Contains(search));
+                bookIdsQuery = bookIdsQuery.Where(id =>
+                    _context.Books.Any(b =>
+                        b.Id == id &&
+                        (b.Title.Contains(search) ||
+                         b.Author.name!.Contains(search) ||
+                         b.ISBN!.Contains(search))));
             }
 
-            // 🔹 Pagination
-            query = query
+            // -----------------------------------------------------
+            // STEP 2: DISTINCT + PAGINATION (CORRECT PLACE)
+            // -----------------------------------------------------
+            var bookIds = await bookIdsQuery
+                .Distinct()
+                .OrderByDescending(id => id)
                 .Skip((page - 1) * pageSize)
-                .Take(pageSize);
+                .Take(pageSize)
+                .ToListAsync();
 
-            var books = await query.Select(b => new BookListDto
-            {
-                Id = b.Id,
-                Title = b.Title,
-                Slug = b.Slug,
-                Author = b.Author.name,
-                Rating = b.Rating,
-                Price = b.Prices.Where(p => p.IsActive).Select(p => (decimal?)p.Price).FirstOrDefault(),
-                SalePrice = b.Prices.Where(p => p.IsActive).Select(p => (decimal?)p.SalePrice).FirstOrDefault(),
-                CoverImage = b.Images.Where(i => i.IsCover && i.IsActive).Select(i => i.ImageUrl).FirstOrDefault()
-            }).ToListAsync();
+            if (!bookIds.Any())
+                return Ok(new List<BookListDto>());
+
+            // -----------------------------------------------------
+            // STEP 3: FETCH BOOK CARDS (ONE ROW PER BOOK)
+            // -----------------------------------------------------
+            var books = await _context.Books
+                .AsNoTracking()
+                .Where(b => bookIds.Contains(b.Id))
+                .Select(b => new BookListDto
+                {
+                    Id = b.Id,
+                    Title = b.Title,
+                    Slug = b.Slug,
+                    Author = b.Author.name,
+                    Rating = b.Rating,
+
+                    Price = _context.BookPrices
+                        .Where(p => p.BookId == b.Id && p.IsActive)
+                        .Select(p => (decimal?)p.Price)
+                        .FirstOrDefault(),
+
+                    SalePrice = _context.BookPrices
+                        .Where(p => p.BookId == b.Id && p.IsActive)
+                        .Select(p => (decimal?)p.SalePrice)
+                        .FirstOrDefault(),
+
+                    CoverImage = _context.BookImages
+                        .Where(i => i.BookId == b.Id && i.IsCover && i.IsActive)
+                        .OrderBy(i => i.DisplayOrder)
+                        .Select(i => i.ImageUrl)
+                        .FirstOrDefault()
+                })
+                .ToListAsync();
 
             return Ok(books);
         }
 
+        // =========================================================
+        // GET: api/books/states
+        // =========================================================
         [HttpGet("states")]
         public async Task<IActionResult> GetStates()
         {
             var states = await _context.States
+                .AsNoTracking()
                 .Where(s => s.IsActive)
-                .Select(s => new States
+                .OrderBy(s => s.Name)
+                .Select(s => new
                 {
-                    Id = s.Id,
-                    Name = s.Name,
+                    s.Id,
+                    s.Name,
                     Slug = s.Name.Replace(" ", "-").ToLower(),
-                    StateMap = s.StateMap,
+                    s.StateMap,
                     BookCount = _context.BookStates.Count(bs => bs.StateId == s.Id)
                 })
-                .OrderBy(s => s.Name)
                 .ToListAsync();
 
             return Ok(states);
         }
 
-        // GET: api/books/{bookurl}
-        [HttpGet("{bookurl}")]
-        public async Task<IActionResult> GetBookDetail(string bookurl)
+        // =========================================================
+        // GET: api/books/{slug}
+        // =========================================================
+        [HttpGet("{slug}")]
+        public async Task<IActionResult> GetBookDetail(string slug)
         {
             var book = await _context.Books
-                .Include(b => b.Images)
-                .Include(b => b.Prices)
-                .Include(b => b.BookCategories)
-                    .ThenInclude(bc => bc.Category)
-                .Include(b => b.Tags)
-                .Where(b => b.Slug == bookurl && b.IsActive)
+                .AsNoTracking()
+                .Where(b => b.Slug == slug && b.IsActive)
                 .Select(b => new BookDetailDto
                 {
                     Id = b.Id,
@@ -153,7 +173,8 @@ namespace EBookStore.Web.Controllers.Api
                             ImageUrl = i.ImageUrl,
                             IsCover = i.IsCover,
                             DisplayOrder = i.DisplayOrder
-                        }).ToList(),
+                        })
+                        .ToList(),
 
                     Prices = b.Prices
                         .Where(p => p.IsActive)
@@ -163,17 +184,22 @@ namespace EBookStore.Web.Controllers.Api
                             Price = p.Price,
                             SalePrice = p.SalePrice,
                             Currency = p.Currency
-                        }).ToList(),
+                        })
+                        .ToList(),
 
                     Categories = b.BookCategories
                         .Select(c => c.Category.Name)
                         .ToList(),
 
-                    Tags = b.Tags.Select(t => t.Name).ToList()
+                    Tags = b.Tags
+                        .Select(t => t.Name)
+                        .ToList()
                 })
                 .FirstOrDefaultAsync();
 
-            if (book == null) return NotFound();
+            if (book == null)
+                return NotFound();
+
             return Ok(book);
         }
 

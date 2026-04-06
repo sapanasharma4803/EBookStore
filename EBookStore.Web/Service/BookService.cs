@@ -54,6 +54,14 @@ namespace EBookStore.Web.Service
                     {
                         Id = i.Id,
                         ImageUrl = i.ImageUrl
+                    }).ToList(),
+
+                    BookStates = b.BookStates.Select(bs => new BookStateDto
+                    {
+                        Id = bs.Id,
+                        StateId = bs.StateId,
+                        DistrictId = bs.DistrictId,
+                        ImageUrl = bs.ImageUrl
                     }).ToList()
                 })
                 .FirstOrDefaultAsync();
@@ -364,5 +372,160 @@ namespace EBookStore.Web.Service
             _context.BookTags.AddRange(newTags);
             await _context.SaveChangesAsync();
         }
+
+        public async Task SaveBookStatesAsync(int bookId, List<BookStateDto> model)
+        {
+            var existing = await _context.BookStates
+                .Where(x => x.BookId == bookId)
+                .ToListAsync();
+
+            // 🔥 DELETE REMOVED
+            var incomingIds = model.Where(x => x.Id > 0).Select(x => x.Id).ToList();
+            var toDelete = existing.Where(x => !incomingIds.Contains(x.Id)).ToList();
+
+            if (toDelete.Any())
+                _context.BookStates.RemoveRange(toDelete);
+
+            // 🔁 UPSERT
+            foreach (var m in model)
+            {
+                if (m.Id > 0)
+                {
+                    var e = existing.First(x => x.Id == m.Id);
+                    e.StateId = m.StateId;
+                    e.DistrictId = m.DistrictId;
+
+                    if (!string.IsNullOrWhiteSpace(m.ImageUrl))
+                        e.ImageUrl = m.ImageUrl;
+                }
+                else
+                {
+                    _context.BookStates.Add(new BookState
+                    {
+                        BookId = bookId,
+                        StateId = m.StateId,
+                        DistrictId = m.DistrictId,
+                        ImageUrl = m.ImageUrl,
+                        IsActive = true
+                    });
+                }
+            }
+
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task UploadBookStateImageAsync(
+            int bookId,
+            int stateId,
+            int? districtId,
+            IFormFile image)
+        {
+            var districtFolder = districtId.HasValue
+                ? districtId.Value.ToString()
+                : "state";
+
+            string folder = Path.Combine(
+                "wwwroot/upload/book_state",
+                bookId.ToString(),
+                stateId.ToString(),
+                districtFolder
+            );
+
+            Directory.CreateDirectory(folder);
+
+            string fileName = Guid.NewGuid() + Path.GetExtension(image.FileName);
+            string filePath = Path.Combine(folder, fileName);
+
+            using var fs = new FileStream(filePath, FileMode.Create);
+            await image.CopyToAsync(fs);
+
+            var req = _httpContextAccessor.HttpContext!.Request;
+            var baseUrl = $"{req.Scheme}://{req.Host}";
+            var imageUrl =
+                $"{baseUrl}/upload/book_state/{bookId}/{stateId}/{districtFolder}/{fileName}";
+
+            var record = await _context.BookStates.FirstOrDefaultAsync(x =>
+                x.BookId == bookId &&
+                x.StateId == stateId &&
+                x.DistrictId == districtId);
+
+            if (record == null)
+            {
+                record = new BookState
+                {
+                    BookId = bookId,
+                    StateId = stateId,
+                    DistrictId = districtId,
+                    IsActive = true
+                };
+                _context.BookStates.Add(record);
+            }
+
+            record.ImageUrl = imageUrl;
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task RemoveBookStateAsync(int id)
+        {
+            var item = await _context.BookStates.FindAsync(id);
+            if (item != null)
+            {
+                _context.BookStates.Remove(item);
+                await _context.SaveChangesAsync();
+            }
+        }
+
+        public async Task<List<States>> GetActiveStatesAsync()
+        {
+            return await _context.States
+                .Where(x => x.IsActive)
+                .OrderBy(x => x.Name)
+                .ToListAsync();
+        }
+
+        public async Task<List<District>> GetActiveDistrictsAsync(int stateId)
+        {
+            return await _context.Districts
+                .AsNoTracking()
+                .Where(d => d.StateId == stateId && d.IsActive)
+                .OrderBy(d => d.Name)
+                .ToListAsync();
+        }
+
+        public async Task UpdateBookStateImage(
+            int bookId,
+            int stateId,
+            int? districtId,
+            string imageUrl)
+        {
+            if (string.IsNullOrEmpty(imageUrl))
+                throw new Exception("Image URL is required.");
+
+            // Try to find existing mapping
+            var entity = await _context.BookStates.FirstOrDefaultAsync(x =>
+                x.BookId == bookId &&
+                x.StateId == stateId &&
+                x.DistrictId == districtId);
+
+            if (entity == null)
+            {
+                // Create new record if not exists
+                entity = new BookState
+                {
+                    BookId = bookId,
+                    StateId = stateId,
+                    DistrictId = districtId,
+                    ImageUrl = imageUrl
+                };
+                _context.BookStates.Add(entity);
+            }
+            else
+            {
+                // Update image if record exists
+                entity.ImageUrl = imageUrl;
+            }
+
+            await _context.SaveChangesAsync();
+        }           
     }
 }

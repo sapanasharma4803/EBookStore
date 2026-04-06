@@ -25,7 +25,12 @@ namespace EBookStore.Web.Data
         public DbSet<BookPrice> BookPrices { get; set; }
         public DbSet<BookState> BookStates { get; set; }
         public DbSet<BookImage> BookImages { get; set; }
+        public DbSet<BookTemplate> BookTemplates { get; set; }
         public DbSet<States> States { get; set; }        
+        public DbSet<District> Districts { get; set; }
+        public DbSet<CreateFactBook> CreateFactBooks { get; set; }
+        public DbSet<CreateFactBookDetails> CreateFactBookDetails { get; set; }
+        public DbSet<BookContentMatrix> BookContentMatrices { get; set; }
 
         // Customer Related
         public DbSet<Customer> Customers { get; set; }
@@ -92,9 +97,26 @@ namespace EBookStore.Web.Data
             modelBuilder.Entity<BookTag>().ToTable("booktag");
             modelBuilder.Entity<BookCategory>().ToTable("bookcategory");
             modelBuilder.Entity<States>().ToTable("states");
+            modelBuilder.Entity<District>().ToTable("district");
             modelBuilder.Entity<BookState>().ToTable("bookstate");
             modelBuilder.Entity<BookPrice>().ToTable("bookprice");
             modelBuilder.Entity<BookImage>().ToTable("bookimage");
+            modelBuilder.Entity<BookTemplate>().ToTable("booktemplate");
+
+            modelBuilder.Entity<District>(entity =>
+            {
+                entity.ToTable("district");
+
+                entity.HasKey(d => d.Id);
+
+                entity.Property(d => d.IsActive)
+                      .HasColumnType("bit");
+
+                entity.HasOne(d => d.State)
+                      .WithMany(s => s.Districts)   // 🔥 IMPORTANT
+                      .HasForeignKey(d => d.StateId)
+                      .OnDelete(DeleteBehavior.Restrict);
+            });
 
             modelBuilder.Entity<BookTag>()
             .HasIndex(t => t.Name)
@@ -106,6 +128,37 @@ namespace EBookStore.Web.Data
             .WithMany(b => b.Tags)
             .HasForeignKey(t => t.BookId)   // ✅ CORRECT
             .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<CreateFactBook>(entity =>
+            {
+                entity.ToTable("createfactbook");
+
+                entity.HasKey(e => e.Id);
+
+                entity.Property(e => e.UploadExcelUrl)
+                      .HasMaxLength(500);
+
+                entity.Property(e => e.UploadPdfUrl)
+                      .HasMaxLength(500);
+
+                // 🔗 State Mapping
+                entity.HasOne(e => e.State)
+                      .WithMany()
+                      .HasForeignKey(e => e.StateId)
+                      .OnDelete(DeleteBehavior.Restrict);
+
+                // 🔗 District Mapping (District already linked to State)
+                entity.HasOne(e => e.District)
+                      .WithMany()
+                      .HasForeignKey(e => e.DistrictId)
+                      .OnDelete(DeleteBehavior.Restrict);
+
+                // 🔗 BookTemplate Mapping
+                entity.HasOne(e => e.TemplateFormat)
+                      .WithMany()
+                      .HasForeignKey(e => e.TemplateFormatId)
+                      .OnDelete(DeleteBehavior.Restrict);
+            });
 
             // Customers
             modelBuilder.Entity<Customer>().ToTable("customer");

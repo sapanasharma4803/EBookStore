@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace EBookStore.Web.Models
 {
@@ -9,8 +10,7 @@ namespace EBookStore.Web.Models
         [MaxLength(100)]
         public string Name { get; set; } = null!;
 
-        [MaxLength(10)]
-        public string Code { get; set; } = null!;
+        public string? Code { get; set; }   // ✅ MUST BE NULLABLE
 
         public bool IsActive { get; set; } = true;
 
@@ -18,6 +18,7 @@ namespace EBookStore.Web.Models
         public int StateId { get; set; }
 
         // Navigation property
+        [ForeignKey("StateId")]
         public States State { get; set; } = null!;
     }
 }

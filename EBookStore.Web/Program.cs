@@ -107,10 +107,11 @@ builder.Services.AddScoped<IDashboardService, DashboardService>();
 
 builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IBookService, BookService>();
+builder.Services.AddScoped<IBookTemplateService, BookTemplateService>();
+builder.Services.AddScoped<ICreateFactBookService, CreateFactBookService>();
 
 builder.Services.Configure<EncryptionSettings>(
     builder.Configuration.GetSection("EncryptionSettings"));
-
 
 // Add Swagger and MVC services
 
@@ -231,6 +232,12 @@ app.UseStaticFiles(new StaticFileOptions
     FileProvider = new PhysicalFileProvider(
     Path.Combine(app.Environment.WebRootPath, "upload/cmsvideo")),
     RequestPath = "/upload/cmsvideo"
+});
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(
+    Path.Combine(app.Environment.WebRootPath, "upload/profile")),
+    RequestPath = "/upload/factbook"
 });
 app.UseStaticFiles(new StaticFileOptions
 {

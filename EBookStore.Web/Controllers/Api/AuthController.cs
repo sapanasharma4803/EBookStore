@@ -126,6 +126,7 @@ namespace EBookStore.Web.Controllers.Api
 
             return new LoginResponse
             {
+                Id=customer.CustomerId,
                 AccessToken = new JwtSecurityTokenHandler().WriteToken(token),
                 ExpiresAt = expires
             };

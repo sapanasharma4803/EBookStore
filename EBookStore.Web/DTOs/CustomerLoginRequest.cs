@@ -13,6 +13,7 @@ namespace EBookStore.Web.DTOs
     }
     public class LoginResponse
     {
+        public int Id { get; set; }
         public string AccessToken { get; set; } = null!;
         public DateTime ExpiresAt { get; set; }
     }

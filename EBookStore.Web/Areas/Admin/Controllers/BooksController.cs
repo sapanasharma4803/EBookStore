@@ -1,5 +1,6 @@
 ﻿using EBookStore.Web.DTOs;
 using EBookStore.Web.Helper;
+using EBookStore.Web.Models;
 using EBookStore.Web.Service.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -172,6 +173,115 @@ namespace EBookStore.Web.Areas.Admin.Controllers
             await _service.UpdateBannerAsync(
                 bookId,
                 imageUrl);
+        }
+
+        // =======================
+        // BOOK ASSIGN
+        // =======================
+        [HttpGet]
+        public async Task<IActionResult> BookAssign(int id)
+        {            
+            var book = await _service.GetByIdAsync(id);
+            if (book == null) return NotFound();
+
+            ViewBag.States = await _service.GetActiveStatesAsync();            
+            return PartialView("_BookAssigns", book);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetDistrictsByState(int stateId)
+        {
+            try
+            {
+                var districts = await _service.GetActiveDistrictsAsync(stateId);
+                return Json(districts.Select(d => new { d.Id, d.Name }));
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, new
+                {
+                    error = true,
+                    message = ex.Message,
+                    inner = ex.InnerException?.Message
+                });
+            }
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> SaveBookStates(int bookId, List<BookStateDto> model)
+        {
+            if (model == null || !model.Any())
+                return Json(new { success = false, message = "No assignments received" });
+
+            foreach (var m in model)
+                if (m.DistrictId == 0) m.DistrictId = null;
+
+            if (model.Any(x =>
+                x.Id == 0 && string.IsNullOrWhiteSpace(x.ImageUrl)))
+            {
+                return Json(new
+                {
+                    success = false,
+                    message = "Image is required for newly added rows"
+                });
+            }
+
+            var dup = model
+                .GroupBy(x => new { x.StateId, x.DistrictId })
+                .Any(g => g.Count() > 1);
+
+            if (dup)
+                return Json(new { success = false, message = "Duplicate State / District not allowed" });
+
+            await _service.SaveBookStatesAsync(bookId, model);
+
+            return Json(new { success = true });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> UploadBookStateImage(
+    int bookId,
+    int stateId,
+    int? districtId,
+    IFormFile image)
+        {
+            if (image == null || image.Length == 0)
+                return BadRequest("Image is required");
+
+            var fileName = $"{Guid.NewGuid()}{Path.GetExtension(image.FileName)}";
+            var uploadPath = Path.Combine(
+                Directory.GetCurrentDirectory(),
+                "wwwroot/upload/bookstate"
+            );
+
+            if (!Directory.Exists(uploadPath))
+                Directory.CreateDirectory(uploadPath);
+
+            var filePath = Path.Combine(uploadPath, fileName);
+
+            using var stream = new FileStream(filePath, FileMode.Create);
+            await image.CopyToAsync(stream);
+
+            var request = _httpContextAccessor.HttpContext!.Request;
+            var baseUrl = $"{request.Scheme}://{request.Host}";
+            var imageUrl = $"{baseUrl}/upload/bookstate/{fileName}";
+
+            await _service.UpdateBookStateImage(
+                bookId,
+                stateId,
+                districtId,
+                imageUrl
+            );
+
+            // 🔑 RETURN URL
+            return Json(new { imageUrl });
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> RemoveBookState(int id)
+        {
+            await _service.RemoveBookStateAsync(id);
+            return Json(new { success = true });
         }
     }
 }

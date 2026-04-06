@@ -49,6 +49,7 @@ namespace EBookStore.Web.Models
         public ICollection<BookTag> Tags { get; set; } = new List<BookTag>();
         public ICollection<BookCategory> BookCategories { get; set; } = new List<BookCategory>();
         public ICollection<BookPrice> Prices { get; set; } = new List<BookPrice>();
-        public ICollection<BookImage> Images { get; set; } = new List<BookImage>();        
+        public ICollection<BookImage> Images { get; set; } = new List<BookImage>();
+        public ICollection<BookState> BookStates { get; set; } = new List<BookState>();
     }
 }

@@ -30,21 +30,23 @@ namespace EBookStore.Web.Controllers.Api
         [HttpPost]
         public async Task<IActionResult> Checkout([FromBody] CheckoutOrderRequestDto request)
         {
-            if (request == null || request.items == null || !request.items.Any())
+            if (request?.items == null || !request.items.Any())
                 return BadRequest("Order items are required");
 
+            // ✅ USER ID FROM JWT ONLY
             var userId = int.Parse(
-                                User.FindFirstValue(ClaimTypes.NameIdentifier)
-                                ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub)!
-                            );
+                User.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? User.FindFirstValue(JwtRegisteredClaimNames.Sub)!
+            );
 
             using var transaction = await _context.Database.BeginTransactionAsync();
 
             try
             {
-                // Validate user
+                // ✅ Validate user
                 var userExists = await _context.Customers
-                                 .AnyAsync(c => c.CustomerId == userId);
+                    .AnyAsync(c => c.CustomerId == userId);
+
                 if (!userExists)
                     return BadRequest("Invalid user");
 
@@ -58,12 +60,13 @@ namespace EBookStore.Web.Controllers.Api
                     calculatedTotal += item.quantity * item.price;
                 }
 
+                // ✅ CREATE ORDER (JWT USER)
                 var order = new Orders
                 {
-                    user_id = request.user_id,
+                    user_id = userId, // 🔥 FIXED
                     total_amount = calculatedTotal,
                     status = Models.Enum.OrderStatus.Pending,
-                    CreatedAt=DateTime.Now,
+                    CreatedAt = DateTime.UtcNow,
                     items = request.items.Select(i => new Order_Items
                     {
                         book_id = i.book_id,
@@ -75,6 +78,14 @@ namespace EBookStore.Web.Controllers.Api
                 _context.Orders.Add(order);
                 await _context.SaveChangesAsync();
 
+                // ✅ CLEAR CART (INSIDE TRANSACTION)
+                var cartItems = await _context.cartitem
+                    .Where(c => c.UserId == userId)
+                    .ToListAsync();
+
+                _context.cartitem.RemoveRange(cartItems);
+                await _context.SaveChangesAsync();
+
                 await transaction.CommitAsync();
 
                 return Ok(new
@@ -84,7 +95,7 @@ namespace EBookStore.Web.Controllers.Api
                     total_amount = calculatedTotal
                 });
             }
-            catch (Exception)
+            catch (Exception ex)
             {
                 await transaction.RollbackAsync();
                 return StatusCode(500, "Checkout failed");

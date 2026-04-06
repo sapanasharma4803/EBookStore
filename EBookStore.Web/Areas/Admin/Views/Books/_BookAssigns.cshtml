@@ -1,0 +1,375 @@
+﻿@model EBookStore.Web.DTOs.BookDto
+@{
+    var states = ViewBag.States as List<States>;
+}
+<style>
+    #commonModal .modal-body {
+        max-height: calc(100vh - 200px);
+        overflow-y: auto;
+    }
+
+    img.preview {
+        max-width: 120px;
+        max-height: 90px;
+        object-fit: contain;
+        border: 1px solid #ddd;
+        padding: 4px;
+        background: #fff;
+    }
+
+    .spinner-overlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(255,255,255,0.6);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 5;
+    }
+
+    .spinner-border-sm {
+        width: 1.5rem;
+        height: 1.5rem;
+    }
+</style>
+
+<div class="modal-header">
+    <h5 class="modal-title">Assign States & Districts</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+</div>
+
+<form id="assignForm" onsubmit="return submitAssignForm();">
+    <input type="hidden" name="bookId" value="@Model.Id" />
+
+    <div class="modal-body">
+        <table class="table table-bordered align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th width="20%">State</th>
+                    <th width="20%">District</th>
+                    <th width="20%">Image</th>
+                    <th width="20%">Upload</th>
+                    <th width="10%">Action</th>
+                </tr>
+            </thead>
+
+            <tbody id="assignRows">
+                @for (int i = 0; i < Model.BookStates.Count; i++)
+                {
+                    <tr>
+                        <input type="hidden" name="model[@i].Id" value="@Model.BookStates[i].Id" />
+
+                        <td>
+                            <select class="form-select state-select"
+                                    name="model[@i].StateId"
+                                    onchange="onStateChange(this)"
+                                    required>
+                                <option value="">-- Select State --</option>
+                                @foreach (var s in states!)
+                                {
+                                    <option value="@s.Id"
+                                            selected="@(s.Id == Model.BookStates[i].StateId)">
+                                        @s.Name
+                                    </option>
+                                }
+                            </select>
+                        </td>
+
+                        <td>
+                            <select class="form-select district-select"
+                                    name="model[@i].DistrictId"
+                                    data-selected="@Model.BookStates[i].DistrictId"
+                                    required>
+                                <option value="">-- Select District --</option>
+                            </select>
+                        </td>
+
+                        <td class="text-center">
+                            <img src="@Model.BookStates[i].ImageUrl"
+                                 class="preview"
+                                 style="@(string.IsNullOrEmpty(Model.BookStates[i].ImageUrl) ? "display:none" : "")" />
+                            <input type="hidden"
+                                   name="model[@i].ImageUrl"
+                                   value="@Model.BookStates[i].ImageUrl" />
+                        </td>
+
+                        <td>
+                            <input type="file"
+                                   class="form-control"
+                                   accept="image/*"
+                                   onchange="uploadFromRow(this,@Model.Id)" />
+                        </td>
+
+                        <td class="text-center">
+                            <button type="button"
+                                    class="btn btn-danger btn-sm"
+                                    onclick="removeRow(this)">
+                                Remove
+                            </button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        <button type="button"
+                class="btn btn-outline-primary"
+                onclick="addAssignRow()">
+            + Add State
+        </button>
+    </div>
+
+    <div class="modal-footer">
+        <button type="submit"
+                class="btn btn-success"
+                id="btnSaveAssign">
+            Save
+        </button>
+        <button type="button"
+                class="btn btn-secondary"
+                data-bs-dismiss="modal">
+            Close
+        </button>
+    </div>
+</form>
+
+<!-- TEMPLATE -->
+<template id="assignRowTemplate">
+    <tr>
+        <input type="hidden" name="__ID__" value="0" />
+
+        <td>
+            <select class="form-select state-select"
+                    name="__STATE__"
+                    onchange="onStateChange(this)"
+                    required>
+                <option value="">-- Select State --</option>
+                @foreach (var s in states!)
+                {
+                    <option value="@s.Id">@s.Name</option>
+                }
+            </select>
+        </td>
+
+        <td>
+            <select class="form-select district-select"
+                    name="__DISTRICT__"
+                    required>
+                <option value="">-- Select District --</option>
+            </select>
+        </td>
+
+        <td class="text-center">
+            <img class="preview" style="display:none" />
+            <input type="hidden" name="__IMAGE__" />
+        </td>
+
+        <td>
+            <input type="file"
+                   class="form-control"
+                   accept="image/*"
+                   onchange="uploadFromRow(this,@Model.Id)" />
+        </td>
+
+        <td class="text-center">
+            <button type="button"
+                    class="btn btn-danger btn-sm"
+                    onclick="removeRow(this)">
+                Remove
+            </button>
+        </td>
+    </tr>
+</template>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 11000">
+    <div id="appToast"
+         class="toast align-items-center text-bg-success border-0"
+         role="alert"
+         aria-live="assertive"
+         aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body" id="toastMessage">
+                Message
+            </div>
+            <button type="button"
+                    class="btn-close btn-close-white me-2 m-auto"
+                    data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // =============================
+    // INIT
+    // =============================
+    $(function () {
+        $(".state-select").each(function () {
+            if (this.value) onStateChange(this);
+        });
+    });
+
+    function showToast(message, isError = false) {
+        const toastEl = document.getElementById("appToast");
+        const toastMsg = document.getElementById("toastMessage");
+
+        toastEl.classList.remove("text-bg-success", "text-bg-danger");
+        toastEl.classList.add(isError ? "text-bg-danger" : "text-bg-success");
+
+        toastMsg.textContent = message;
+
+        const toast = new bootstrap.Toast(toastEl, { delay: 2500 });
+        toast.show();
+    }
+
+    // =============================
+    // STATE → DISTRICT
+    // =============================
+    function onStateChange(sel) {
+        const row = sel.closest("tr");
+        const d = row.querySelector(".district-select");
+
+        d.innerHTML = `<option>Loading...</option>`;
+        d.disabled = true;
+
+        fetch(`/Admin/Books/GetDistrictsByState?stateId=${sel.value}`)
+            .then(r => r.json())
+            .then(data => {
+                d.innerHTML = `<option value="">-- Select District --</option>`;
+                data.forEach(x => {
+                    const opt = document.createElement("option");
+                    opt.value = x.id;
+                    opt.textContent = x.name;
+                    if (d.dataset.selected == x.id) opt.selected = true;
+                    d.appendChild(opt);
+                });
+                d.disabled = false;
+                d.removeAttribute("data-selected");
+            });
+    }
+
+    // =============================
+    // ADD / REMOVE
+    // =============================
+    function addAssignRow() {
+        const tbody = document.getElementById("assignRows");
+        const i = tbody.children.length;
+
+        let html = document.getElementById("assignRowTemplate").innerHTML
+            .replace("__ID__", `model[${i}].Id`)
+            .replace("__STATE__", `model[${i}].StateId`)
+            .replace("__DISTRICT__", `model[${i}].DistrictId`)
+            .replace("__IMAGE__", `model[${i}].ImageUrl`);
+
+        tbody.insertAdjacentHTML("beforeend", html);
+    }
+
+    function removeRow(btn) {
+        btn.closest("tr").remove();
+        reindexRows();
+    }
+
+    function reindexRows() {
+        $("#assignRows tr").each(function (i) {
+            $(this).find("[name]").each(function () {
+                this.name = this.name.replace(/model\[\d+\]/, `model[${i}]`);
+            });
+        });
+    }
+
+    // =============================
+    // IMAGE UPLOAD
+    // =============================
+        function uploadFromRow(input, bookId) {
+
+        const file = input.files[0];
+        if (!file) return;
+
+        const row = input.closest("tr");
+        const stateId = row.querySelector(".state-select").value;
+        const districtId = row.querySelector(".district-select").value || "";
+
+        if (!stateId) {
+            showToast("Select state before uploading image", true);
+            input.value = "";
+            return;
+        }
+
+        // Spinner
+        const imgCell = row.children[2];
+        const overlay = document.createElement("div");
+        overlay.className = "spinner-overlay";
+        overlay.innerHTML = `<div class="spinner-border spinner-border-sm"></div>`;
+        imgCell.style.position = "relative";
+        imgCell.appendChild(overlay);
+
+        const fd = new FormData();
+        fd.append("bookId", bookId);
+        fd.append("stateId", stateId);
+        fd.append("districtId", districtId);
+        fd.append("image", file);
+
+        fetch("/Admin/Books/UploadBookStateImage", {
+            method: "POST",
+            body: fd
+        })
+        .then(r => r.json())
+        .then(res => {
+
+            // 🔑 USE URL FROM SERVER
+            const imageUrl = res.imageUrl;
+
+            row.querySelector("input[name$='.ImageUrl']").value = imageUrl;
+
+            const img = row.querySelector("img.preview");
+            img.src = imageUrl;
+            img.style.display = "inline-block";
+
+            showToast("Image uploaded");
+        })
+        .catch(() => showToast("Image upload failed", true))
+        .finally(() => overlay.remove());
+    }
+
+    // =============================
+    // SAVE
+    // =============================
+    function submitAssignForm() {
+
+        const btn = document.getElementById("btnSaveAssign");
+        btn.disabled = true;
+        btn.innerHTML = `
+            <span class="spinner-border spinner-border-sm me-1"></span>
+            Saving...
+        `;
+
+        const fd = new FormData(document.getElementById("assignForm"));
+
+        fetch("/Admin/Books/SaveBookStates", {
+            method: "POST",
+            body: fd
+        })
+        .then(r => r.json())
+        .then(res => {
+            if (!res.success) {
+                showToast(res.message, true);
+                btn.disabled = false;
+                btn.innerHTML = "Save";
+                return;
+            }
+
+            showToast("Saved successfully");
+
+            // ✅ Close modal
+            const modalEl = document.getElementById("commonModal");
+            bootstrap.Modal.getInstance(modalEl).hide();
+        })
+        .catch(() => {
+            showToast("Save failed", true);
+            btn.disabled = false;
+            btn.innerHTML = "Save";
+        });
+
+        return false;
+    }
+</script>

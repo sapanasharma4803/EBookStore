@@ -1,0 +1,201 @@
+﻿@model EBookStore.Web.Models.CreateFactBook
+
+@{
+    bool isView = ViewBag.Mode == "view";
+}
+
+<div class="modal-dialog modal-xl">
+    <div class="modal-content">
+
+        <form id="editFactBookForm"
+              method="post"
+              enctype="multipart/form-data">
+
+            @Html.AntiForgeryToken()
+
+            <!-- HEADER -->
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    @(isView ? "View Fact Book" : "Edit Fact Book")
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <!-- BODY -->
+            <div class="modal-body">
+
+                <input type="hidden" asp-for="Id" />
+
+                <!-- TOP INFO (DISABLED) -->
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label">State</label>
+                        <input class="form-control"
+                               value="@Model.State?.Name"
+                               disabled />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">District</label>
+                        <input class="form-control"
+                               value="@Model.District?.Name"
+                               disabled />
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label">Template</label>
+                        <input class="form-control"
+                               value="@Model.TemplateFormat?.Name"
+                               disabled />
+                    </div>
+                </div>
+
+                <!-- DETAILS GRID -->
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped table-sm">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Id</th>
+                                <th>Folder Name</th>
+                                <th>File Name</th>
+                                <th>Excel</th>
+                                <th>Document</th>
+                                <th>Image</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @if (Model.CreateFactBookDetails != null && Model.CreateFactBookDetails.Any())
+                            {
+                                foreach (var item in Model.CreateFactBookDetails)
+                                {
+                                    <tr>
+                                        <td>@item.Id</td>
+                                        <td>@item.FolderName</td>
+                                        <td>@item.UploadFileName</td>
+
+                                        <!-- EXCEL -->
+                                        <td>
+                                            @if (!string.IsNullOrEmpty(item.UploadExcelUrl))
+                                            {
+                                                <a href="@item.UploadExcelUrl" target="_blank">View</a>
+                                            }
+
+                                            @if (!isView)
+                                            {
+                                                <input type="file"
+                                                       name="Excel_@item.Id"
+                                                       class="form-control mt-1"
+                                                       accept=".xlsx,.xls" />
+                                            }
+                                        </td>
+
+                                        <!-- DOC -->
+                                        <td>
+                                            @if (!string.IsNullOrEmpty(item.UploadDocUrl))
+                                            {
+                                                <a href="@item.UploadDocUrl" target="_blank">View</a>
+                                            }
+
+                                            @if (!isView)
+                                            {
+                                                <input type="file"
+                                                       name="Doc_@item.Id"
+                                                       class="form-control mt-1"
+                                                       accept=".docx" />
+                                            }
+                                        </td>
+
+                                        <!-- IMAGE -->
+                                        <td>
+                                            @if (!string.IsNullOrEmpty(item.UploadImageData))
+                                            {
+                                                var img = Newtonsoft.Json.JsonConvert
+                                                .DeserializeObject<dynamic>(item.UploadImageData);
+
+                                                <img src="@img?.ImagePath"
+                                                     style="height:40px;" />
+                                            }
+
+                                            @if (!isView)
+                                            {
+                                                <input type="file"
+                                                       name="Image_@item.Id"
+                                                       class="form-control mt-1"
+                                                       accept="image/*" />
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            else
+                            {
+                                <tr>
+                                    <td colspan="6" class="text-center text-muted">
+                                        No records found
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+
+                    </table>
+                </div>
+
+            </div>
+
+            <!-- FOOTER -->
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+                    Close
+                </button>
+
+                @if (!isView)
+                {
+                    <button type="submit"
+                            class="btn btn-success">
+                        Update
+                    </button>
+                }
+            </div>
+
+        </form>
+
+    </div>
+</div>
+
+<script>
+    (function () {
+
+        $('#editFactBookForm').on('submit', function (e) {
+            e.preventDefault();
+
+            const formData = new FormData(this);
+
+            $.ajax({
+                url: '/Admin/CreateFactBook/UpdateDetails',
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+
+                success: function (res) {
+
+                    if (res.success) {
+                        $('#factBookModal').modal('hide');
+                        showToast(res.message, true);
+                        reloadFactBookGrid();
+                    } else {
+                        showToast(res.message || 'Update failed', false);
+                    }
+                },
+                error: function () {
+                    showToast('Server error', false);
+                }
+            });
+
+        });
+
+    })();
+</script>
