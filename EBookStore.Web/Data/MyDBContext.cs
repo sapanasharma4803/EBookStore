@@ -74,6 +74,7 @@ namespace EBookStore.Web.Data
         public DbSet<Order_Items> Order_Items { get; set; }
 
         public DbSet<AdminPasswordHistory> AdminPasswordHistories { get; set; }
+        public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

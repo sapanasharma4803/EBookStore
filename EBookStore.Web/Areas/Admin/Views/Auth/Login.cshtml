@@ -35,7 +35,9 @@
                             <label class="form-label" for="password">Password</label>
                             <div class="input-group input-group-merge">
                                 <input type="password" id="password" asp-for="Password" class="form-control" placeholder="&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;&#xb7;" aria-describedby="password" />
-
+                                <span class="input-group-text cursor-pointer" onclick="togglePassword()">
+                                    <i class="bx bx-hide" id="toggleIcon"></i>
+                                </span>
                             </div>
                         </div>
                         <div class="mb-8">
@@ -46,7 +48,13 @@
                                         Remember Username
                                     </label>
                                 </div>
+                                <div>
+                                    <a asp-area="Admin" asp-controller="Auth" asp-action="ForgotPassword" class="text-primary" style="position: relative; z-index: 1000;">
+                                        Forgot Password?
+                                    </a>
 
+
+                                </div>
                             </div>
                         </div>
                         <div class="mb-6">
@@ -67,4 +75,33 @@
             <!-- /Login -->
         </div>
     </div>
+
+    @section PageScripts {
+        <script>
+            document.addEventListener("DOMContentLoaded", function () {
+                const btn = document.getElementById("toggleBtn");
+                const passwordInput = document.getElementById("password");
+                const icon = document.getElementById("toggleIcon");
+
+                if (!btn || !passwordInput || !icon) return;
+
+                btn.addEventListener("click", function () {
+                    if (passwordInput.type === "password") {
+                        passwordInput.type = "text";
+                        icon.classList.replace("bx-hide", "bx-show");
+                    } else {
+                        passwordInput.type = "password";
+                        icon.classList.replace("bx-show", "bx-hide");
+                    }
+                });
+            });
+        </script>
+
+    }
 </div>
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["Success"]
+    </div>
+}

@@ -1,9 +1,11 @@
 using EBookStore.Web.Data;
 using EBookStore.Web.Helper;
 using EBookStore.Web.Middleware;
+using EBookStore.Web.Models;
 using EBookStore.Web.Service;
 using EBookStore.Web.Service.Interfaces;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
@@ -12,6 +14,7 @@ using Serilog;
 using Serilog.Events;
 
 var builder = WebApplication.CreateBuilder(args);
+
 builder.Services.AddResponseCompression();
 builder.Services.AddHttpContextAccessor();
 
@@ -51,16 +54,46 @@ builder.Services.AddDbContext<MyDBContext>(options =>
 });
 
 // ===== CORS Configuration =====
+//builder.Services.AddCors(options =>
+//{
+//    options.AddPolicy("AllowAll", policy =>
+//    {
+//        policy
+//            .AllowAnyOrigin()
+//            .AllowAnyMethod()
+//            .AllowAnyHeader();
+//    });
+//});
+
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowAll", policy =>
+    options.AddPolicy("ReactApp", policy =>
     {
-        policy
-            .AllowAnyOrigin()   
-            .AllowAnyMethod()
-            .AllowAnyHeader();
+        policy.WithOrigins(
+            "http://ebookapp.cloudpulsetech.in",
+            "https://ebookapp.cloudpulsetech.in"
+        )
+        .AllowAnyHeader()
+        .AllowAnyMethod()
+        .AllowCredentials();
     });
 });
+
+//builder.Services.AddCors(options =>
+//{
+//    options.AddPolicy("ReactApp", policy =>
+//    {
+//        policy
+//            .WithOrigins(
+//                "http://localhost:5175",
+//                "http://localhost:5176",
+//                "http://ebookapp.cloudpulsetech.in"
+//            )
+//            .AllowAnyMethod()
+//            .AllowAnyHeader()
+//            .AllowCredentials();
+//    });
+//});
 
 
 // Configure DistributedMemoryCache and Session
@@ -109,6 +142,7 @@ builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IBookService, BookService>();
 builder.Services.AddScoped<IBookTemplateService, BookTemplateService>();
 builder.Services.AddScoped<ICreateFactBookService, CreateFactBookService>();
+builder.Services.AddScoped<EmailService>();
 
 builder.Services.Configure<EncryptionSettings>(
     builder.Configuration.GetSection("EncryptionSettings"));
@@ -126,6 +160,8 @@ builder.Services.AddSwaggerGen(options =>
         Description = "Public and internal APIs for eBook Store"
     });
 });
+builder.Services.Configure<EmailSettings>(
+    builder.Configuration.GetSection("EmailSettings"));
 
 
 var jwtSettings = builder.Configuration.GetSection("JwtSettings");
@@ -160,6 +196,9 @@ builder.Services
         };
     });
 
+builder.Services.AddDataProtection()
+    .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(builder.Environment.ContentRootPath, "DataProtectionKeys")))
+    .SetApplicationName("EBookStoreApp");
 
 var app = builder.Build();
 
@@ -265,7 +304,8 @@ app.UseStaticFiles(new StaticFileOptions
 
 app.UseRouting();
 
-app.UseCors("AllowAll"); // Apply the CORS policy Just After Routing
+//app.UseCors("AllowAll"); // Apply the CORS policy Just After Routing
+app.UseCors("ReactApp");
 
 app.UseSession(); // Enables session management
 app.UseMiddleware<AreaAdminSessionMiddleware>();  // Admin Area Login Middleware

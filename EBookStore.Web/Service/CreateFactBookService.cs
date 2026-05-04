@@ -195,8 +195,8 @@ namespace EBookStore.Web.Service
                     District = x.District!.Name,
                     TemplateFormat = x.TemplateFormat!.Name,
                     Version = x.Version,
-                    CreateDate = x.CreateDate,
-                    StateId=x.StateId,
+                    CreateDate = x.CreateDate ?? DateTime.Now,
+                    StateId =x.StateId,
                     DistrictId=x.DistrictId
                 })
                 .ToListAsync();
@@ -365,7 +365,11 @@ namespace EBookStore.Web.Service
                 "Blank Page",
                 "Introduction",
                 "Administrative Setup",
-                "Demographics"
+                "Demographics",
+                "Economy",
+                "Market Size",
+                "Life Style",
+                "Infrastructure"
             };
 
             var template = await _context.BookContentMatrices
@@ -386,7 +390,7 @@ namespace EBookStore.Web.Service
             // ✅ Step 5: Dictionary (FAST lookup)           
             var detailDict = details
                 .Where(x => !string.IsNullOrEmpty(x.FolderName))
-                .GroupBy(x => $"{Normalize(x.FolderName)}|{Normalize(x.Sub_Content)}")
+                .GroupBy(x => $"{Normalize(x.FolderName ?? "")}|{Normalize(x.Sub_Content ?? "")}")
                 .ToDictionary(g => g.Key, g => g.First());
 
             // ✅ Step 6: Mapping
@@ -408,7 +412,7 @@ namespace EBookStore.Web.Service
                     TextData = string.IsNullOrWhiteSpace(match?.UploadTextData) ? null : match.UploadTextData,
                     ImageData = string.IsNullOrWhiteSpace(match?.UploadImageData) ? null : match.UploadImageData,
 
-                    CreatedDate = factbook.CreateDate
+                    CreatedDate = factbook.CreateDate ?? DateTime.Now
                 };
             }).ToList();
 

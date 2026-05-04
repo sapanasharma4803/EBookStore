@@ -1,4 +1,5 @@
-﻿using EBookStore.Web.Base;
+﻿using DocumentFormat.OpenXml.Spreadsheet;
+using EBookStore.Web.Base;
 using EBookStore.Web.Data;
 using EBookStore.Web.DTOs;
 using EBookStore.Web.Models;
@@ -97,6 +98,157 @@ namespace EBookStore.Web.Controllers.Api
             return Success(token, "Login successful");
         }
 
+        [HttpGet("shibboleth/callback")]
+        public async Task<IActionResult> Callback(
+        [FromQuery] string? idp,
+        [FromQuery] string? mail,
+        [FromQuery] string? affiliation,
+        [FromQuery] string? entitlement)
+        {
+
+            if (string.IsNullOrWhiteSpace(idp) && string.IsNullOrWhiteSpace(mail) && string.IsNullOrWhiteSpace(affiliation) && string.IsNullOrWhiteSpace(entitlement))
+                return RedirectFailed("missing details");
+            
+            var customer = await _db.Customers
+    .FirstOrDefaultAsync(x => x.CustomerEmail == mail);
+
+            if (customer == null)
+            {
+                customer = new Customer
+                {
+                    CustomerEmail = mail,
+                    Status = CustomerStatus.Active,
+                    IsEmailVerified = false,
+                    CreatedDate = DateTime.UtcNow,
+                    LastLogin = DateTime.UtcNow
+                };
+
+                _db.Customers.Add(customer);
+                await _db.SaveChangesAsync();
+                //pendin task-
+                //Add column in table for shibbolath user (upgrade code required)
+                //Form shibbolath sp php code sending plain text we need token/encryption also
+            }
+            else
+            {
+                customer.LastLogin = DateTime.UtcNow;
+                await _db.SaveChangesAsync();
+            }
+
+            var token = GenerateJwtToken(customer);
+
+            Response.Cookies.Append("app_token", token.AccessToken, new CookieOptions
+            {
+                HttpOnly = true,
+
+                // For HTTP testing:
+                Secure = false,
+                SameSite = SameSiteMode.Lax,
+
+                // For HTTPS production use:
+                // Secure = true,
+                // SameSite = SameSiteMode.None,
+
+                Expires = token.ExpiresAt
+            });
+
+            var successUrl = "https://ebookapp.cloudpulsetech.in/indiastatpublications/shibboleth-success";
+            // we need to update url 
+
+            return Redirect(successUrl);
+        }
+
+        [HttpGet("shibboleth/me")]
+        public IActionResult Me()
+        {
+            var token = Request.Cookies["app_token"];
+
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                return Unauthorized(new
+                {
+                    isAuthenticated = false,
+                    message = "Login cookie not found."
+                });
+            }
+
+            var jwtSettings = _configuration.GetSection("JwtSettings");
+
+            if (string.IsNullOrWhiteSpace(jwtSettings["Key"]))
+            {
+                return Unauthorized(new
+                {
+                    isAuthenticated = false,
+                    message = "JWT key missing."
+                });
+            }
+
+            var keyBytes = Convert.FromBase64String(jwtSettings["Key"]!);
+            var securityKey = new SymmetricSecurityKey(keyBytes);
+            var tokenHandler = new JwtSecurityTokenHandler();
+
+            try
+            {
+                tokenHandler.ValidateToken(token, new TokenValidationParameters
+                {
+                    ValidateIssuerSigningKey = true,
+                    IssuerSigningKey = securityKey,
+
+                    ValidateIssuer = true,
+                    ValidIssuer = jwtSettings["Issuer"],
+
+                    ValidateAudience = true,
+                    ValidAudience = jwtSettings["Audience"],
+
+                    ValidateLifetime = true,
+                    ClockSkew = TimeSpan.FromMinutes(2)
+                }, out var validatedToken);
+
+                var jwtToken = (JwtSecurityToken)validatedToken;
+
+                var customerId = jwtToken.Claims
+                    .FirstOrDefault(x => x.Type == JwtRegisteredClaimNames.Sub)?.Value;
+
+                var customerName = jwtToken.Claims
+                    .FirstOrDefault(x => x.Type == JwtRegisteredClaimNames.Name)?.Value;
+
+                var customerEmail = jwtToken.Claims
+                    .FirstOrDefault(x => x.Type == JwtRegisteredClaimNames.Email)?.Value;
+
+                var customerType = jwtToken.Claims
+                    .FirstOrDefault(x => x.Type == "customerType")?.Value;
+
+                return Ok(new
+                {
+                    isAuthenticated = true,
+                    data = new
+                    {
+                        id = customerId,
+                        accessToken = token,
+                        customerName = customerName,
+                        customerEmail = customerEmail,
+                        customerType = customerType
+                    }
+                });
+            }
+            catch (SecurityTokenExpiredException)
+            {
+                return Unauthorized(new
+                {
+                    isAuthenticated = false,
+                    message = "Login token expired."
+                });
+            }
+            catch
+            {
+                return Unauthorized(new
+                {
+                    isAuthenticated = false,
+                    message = "Invalid login token."
+                });
+            }
+        }
+
         private LoginResponse GenerateJwtToken(Customer customer)
         {
             var jwtSettings = _configuration.GetSection("JwtSettings");
@@ -130,6 +282,13 @@ namespace EBookStore.Web.Controllers.Api
                 AccessToken = new JwtSecurityTokenHandler().WriteToken(token),
                 ExpiresAt = expires
             };
+        }
+
+        private IActionResult RedirectFailed(string reason)
+        {
+            var failedUrl = "https://ebookapp.cloudpulsetech.in/indiastatpublications/checkout";
+
+            return Redirect($"{failedUrl}?reason={Uri.EscapeDataString(reason)}");
         }
     }
 }

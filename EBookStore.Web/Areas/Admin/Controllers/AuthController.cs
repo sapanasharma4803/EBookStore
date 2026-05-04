@@ -1,25 +1,37 @@
-﻿using EBookStore.Web.Data;
+﻿using DocumentFormat.OpenXml.Spreadsheet;
+using EBookStore.Web.Data;
 using EBookStore.Web.Models.ViewModels;
+using EBookStore.Web.Service;
 using EBookStore.Web.Service.Interfaces;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Text;
 
+
 namespace EBookStore.Web.Areas.Admin.Controllers
 {
     [Area("Admin")]
+    [AllowAnonymous]
     public class AuthController : Controller
     {
         private readonly MyDBContext _context;
         private readonly IUserService _userService;
+        private readonly EmailService _emailService;
 
-        public AuthController(MyDBContext context, IUserService userService)
+        public AuthController(MyDBContext context, IUserService userService, EmailService emailService)
         {
             _context = context;
             _userService = userService;
+            _emailService = emailService;
         }
 
+      
+
         [HttpGet]
+        [AllowAnonymous]
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public IActionResult Login()
         {
@@ -46,6 +58,7 @@ namespace EBookStore.Web.Areas.Admin.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [AllowAnonymous]
         [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public async Task<IActionResult> Login(LoginViewModel model)
         {
@@ -105,7 +118,7 @@ namespace EBookStore.Web.Areas.Admin.Controllers
         public IActionResult ChangePassword()
         {
 
-            return View();
+            return View(new ChangePasswordViewModel());
         }
 
         [HttpPost]
@@ -155,7 +168,7 @@ namespace EBookStore.Web.Areas.Admin.Controllers
                 }
             }
 
-            // 🔐 Save old password to history
+            // Save old password to history
             _context.AdminPasswordHistories.Add(new AdminPasswordHistory
             {
                 AdminUserId = adminUser.Id,
@@ -163,13 +176,13 @@ namespace EBookStore.Web.Areas.Admin.Controllers
                 CreatedOn = DateTime.UtcNow
             });
 
-            // 🔐 Update password
+            // Update password
             adminUser.Password = _userService.HashPassword(model.NewPassword);
 
             _context.Update(adminUser);
             await _context.SaveChangesAsync();
 
-            // 🔐 Keep only last 3 passwords
+            // Keep only last 3 passwords
             var oldPasswords = await _context.AdminPasswordHistories
                 .Where(x => x.AdminUserId == adminUser.Id)
                 .OrderByDescending(x => x.CreatedOn)
@@ -182,7 +195,7 @@ namespace EBookStore.Web.Areas.Admin.Controllers
                 await _context.SaveChangesAsync();
             }
 
-            // 🔐 FORCE LOGOUT
+            // FORCE LOGOUT
             HttpContext.Session.Clear();
             Response.Cookies.Delete("RememberUsername");
 
@@ -202,5 +215,184 @@ namespace EBookStore.Web.Areas.Admin.Controllers
 
             return RedirectToAction("Login", "Auth", new { area = "Admin" });
         }
+        [HttpGet]
+        public IActionResult ForgotPassword()
+        {
+            return View();
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> ForgotPassword(string email)
+        {
+            try
+            {
+                if (string.IsNullOrEmpty(email))
+                {
+                    ModelState.AddModelError("", "Email is required");
+                    return View();
+                }
+
+                var user = await _context.adminUser.FirstOrDefaultAsync(u => u.Email == email && u.IsActive);
+                if (user == null)
+                {
+                    ModelState.AddModelError("", "User not found");
+                    return View();
+                }
+
+                var token = Guid.NewGuid().ToString();
+
+               
+                // TODO: Send email here
+                string domain = "http://192.168.1.251:5050"; // system IP
+
+                string resetLink = $"{domain}/Admin/Auth/ResetPassword?token={token}&email={email}";
+
+                //var resetLink = Url.Action(
+                //"ResetPassword",
+                //"Auth",
+                //new { area = "Admin", token = token, email = email },
+                //Request.Scheme
+                //);
+
+                string body = $@"
+            <h3>Password Reset Request</h3>
+            <p>Click below link to reset your password:</p>
+            <a href='{resetLink}'>Reset Password</a>
+            <p>This link will expire soon.</p>
+            ";
+
+                await _emailService.SendEmailAsync(
+                    email,
+                    "Reset Your Password",
+                    body
+                );
+
+                ViewBag.Message = "Password reset link sent to your email.";
+                return View();
+            }
+            catch (Exception ex)
+            {
+                ModelState.AddModelError("", "Email sending failed: " + ex.Message);
+                return View();
+            }
+        }
+        [HttpGet]
+        [AllowAnonymous]
+        public IActionResult ResetPassword(string token, string email)
+        {
+            var model = new ResetPasswordViewModel
+            {
+                Token = token,
+                Email = email
+            };
+
+            return View(model);
+        }
+
+        [HttpPost]
+        [AllowAnonymous]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> ResetPassword(ResetPasswordViewModel model)
+        {
+            if (!ModelState.IsValid)
+                return View(model);
+
+            var user = await _context.adminUser
+                .FirstOrDefaultAsync(x => x.Email == model.Email);
+
+            if (user == null)
+            {
+                ModelState.AddModelError("", "Invalid request");
+                return View(model);
+            }
+
+            // 🔐 Validate token
+            var resetToken = await _context.PasswordResetTokens
+                .FirstOrDefaultAsync(x =>
+                    x.Email == model.Email &&
+                    x.Token == model.Token &&
+                    !x.IsUsed &&
+                    x.Expiry > DateTime.UtcNow);
+
+            if (resetToken == null)
+            {
+                ModelState.AddModelError("", "Invalid or expired reset link.");
+                return View(model);
+            }
+
+            // 🔐 Update password
+            user.Password = _userService.HashPassword(model.NewPassword);
+
+            // 🔐 Mark token used
+            resetToken.IsUsed = true;
+
+            _context.Update(user);
+            _context.PasswordResetTokens.Update(resetToken);
+
+            await _context.SaveChangesAsync();
+
+            TempData["Success"] = "Password updated successfully";
+
+            return RedirectToAction("Login");
+        }
+
+        //[HttpGet("shibboleth-user")]
+        //public IActionResult GetShibbolethUser()
+        //{
+        //    var serverVars = HttpContext.Features.Get<IServerVariablesFeature>();
+
+        //    var affiliation =
+        //        serverVars?["eduPersonScopedAffiliation"]
+        //        ?? Request.Headers["eduPersonScopedAffiliation"].FirstOrDefault()
+        //        ?? "";
+
+        //    var entitlement =
+        //        serverVars?["eduPersonEntitlement"]
+        //        ?? Request.Headers["eduPersonEntitlement"].FirstOrDefault()
+        //        ?? "";
+
+        //    var targetedId =
+        //        serverVars?["eduPersonTargetedID"]
+        //        ?? Request.Headers["eduPersonTargetedID"].FirstOrDefault()
+        //        ?? "";
+
+        //    //    var allowedAffiliations = new[]
+        //    //    {
+        //    //    "student@grkarelaw.edu.in",
+        //    //    "staff@grkarelaw.edu.in",
+        //    //    "faculty@grkarelaw.edu.in",
+        //    //    "member@grkarelaw.edu.in",
+        //    //    "researchscholar@grkarelaw.edu.in"
+        //    //};
+
+        //    //    if (string.IsNullOrWhiteSpace(affiliation))
+        //    //    {
+        //    //        return Unauthorized(new
+        //    //        {
+        //    //            isAuthenticated = false,
+        //    //            message = "Shibboleth session not found"
+        //    //        });
+        //    //    }
+
+        //    //    if (!allowedAffiliations.Contains(affiliation) ||
+        //    //        entitlement != "https://www.grkarelaw.edu.in/")
+        //    //    {
+        //    //        return Unauthorized(new
+        //    //        {
+        //    //            isAuthenticated = false,
+        //    //            message = "Invalid Shibboleth attributes",
+        //    //            affiliation,
+        //    //            entitlement
+        //    //        });
+        //    //    }
+
+        //    return Ok(new
+        //    {
+        //        isAuthenticated = !string.IsNullOrEmpty(affiliation),
+        //        affiliation,
+        //        entitlement,
+        //        targetedId
+        //    });
+        //}
     }
 }

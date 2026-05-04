@@ -9,6 +9,6 @@
         public string District { get; set; } = "";
         public string TemplateFormat { get; set; } = "";
         public string Version { get; set; } = "";
-        public DateTime CreateDate { get; set; } = DateTime.Now;
+        public DateTime? CreateDate { get; set; } = DateTime.Now;
     }
 }

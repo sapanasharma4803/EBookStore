@@ -110,7 +110,7 @@
                 $('#adminUserModalContent').html(data);
                 $('#adminUserModal').modal('show');
 
-                rebindValidation(); // 🔥 SAFE CALL
+                rebindValidation(); // SAFE CALL
             });
         }
 
@@ -120,7 +120,7 @@
             var form = $(this);
 
             if (!form.valid || !form.valid()) {
-                return false; // 🔴 now shows validation
+                return false; // now shows validation
             }
 
             var btn = form.find('button[type="submit"]');
@@ -138,7 +138,7 @@
                         location.reload();
                     } else {
                         $('#adminUserModalContent').html(res);
-                        rebindValidation(); // 🔥 rebind after server validation
+                        rebindValidation(); // rebind after server validation
                     }
                 },
                 complete: function () {

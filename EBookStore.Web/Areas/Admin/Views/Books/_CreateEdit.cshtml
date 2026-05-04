@@ -248,7 +248,6 @@
         }
     </div>
 </div>
-
 <script>
     $(document).on('click', '#addPriceRow', function () {
         let index = $('#pricesTable tbody tr').length;
@@ -306,5 +305,31 @@
         const pid = $(this).data('parent');
         const anyChecked = $(`.cat-child[data-parent='${pid}']:checked`).length > 0;
         $(`.cat-parent[value='${pid}']`).prop('checked', anyChecked);
+    });
+
+    $(document).on('click', '#btnSaveBook', function () {
+        let form = $('#bookForm')[0];
+        let formData = new FormData(form);
+
+        $.ajax({
+            url: '/Admin/Books/Save',
+            type: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: function (res) {
+                if (res.success) {
+                    // Close modal
+                    $('.modal').modal('hide');
+
+                    // Reload page or grid
+                    location.reload();
+                } 
+            },
+            error: function (err) {
+                console.error(err);
+                alert("Something went wrong!");
+            }
+        });
     });
 </script>

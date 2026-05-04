@@ -34,27 +34,51 @@ namespace EBookStore.Web.Middleware
                 await _next(context);
                 return;
             }
-
-            if (area == "admin" && !path!.Contains("/auth/login"))
+            if (area == "admin")
             {
+                var pathLower = path?.ToLower() ?? "";
 
-
-                var isLoggedIn = context.Session.GetString("AdminLoggedIn") != null;
-                if (!isLoggedIn)
+                // ✅ Allow public auth pages
+                var allowedPaths = new[]
                 {
-                    var redirectUrl = urlHelper.Action("Login", "Auth", new { area = "Admin" });
+        "/admin/auth/login",
+        "/admin/auth/forgotpassword",
+        "/admin/auth/changepassword",
+        "/admin/auth/resetpassword"
+    };
 
-                    if (!string.IsNullOrEmpty(redirectUrl))
+                if (!allowedPaths.Any(p => pathLower.StartsWith(p)))
+                {
+                    var isLoggedIn = context.Session.GetString("AdminLoggedIn") != null;
+
+                    if (!isLoggedIn)
                     {
-                        context.Response.Redirect(redirectUrl);
+                        var redirectUrl = urlHelper.Action("Login", "Auth", new { area = "Admin" });
+                        context.Response.Redirect(redirectUrl ?? "/Admin/Auth/Login");
+                        return;
                     }
-                    else
-                    {
-                        context.Response.Redirect("/Admin/Auth/Login");
-                    }
-                    return;
                 }
             }
+            //if (area == "admin" && !path!.Contains("/auth/login"))
+            //{
+
+
+            //    var isLoggedIn = context.Session.GetString("AdminLoggedIn") != null;
+            //    if (!isLoggedIn)
+            //    {
+            //        var redirectUrl = urlHelper.Action("Login", "Auth", new { area = "Admin" });
+
+            //        if (!string.IsNullOrEmpty(redirectUrl))
+            //        {
+            //            context.Response.Redirect(redirectUrl);
+            //        }
+            //        else
+            //        {
+            //            context.Response.Redirect("/Admin/Auth/Login");
+            //        }
+            //        return;
+            //    }
+            //}
             else if (area == "vendor" && !path!.Contains("/auth/login"))
             {
                 var isLoggedIn = context.Session.GetString("VendorLoggedIn") != null;

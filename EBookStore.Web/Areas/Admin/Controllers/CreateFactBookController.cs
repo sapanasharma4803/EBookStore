@@ -516,8 +516,8 @@ namespace EBookStore.Web.Areas.Admin.Controllers
                     : "/img/default-map.svg", // ✅ FIXED
 
                 MonthYear = data != null && data.Any()
-                            ? data.First().CreatedDate.ToString("MMMM, yyyy")
-                            : DateTime.Now.ToString("MMMM, yyyy")
+                    ? data.First().CreatedDate.ToString("MMMM, yyyy")
+                    : DateTime.Now.ToString("MMMM, yyyy")
             };
 
             // ✅ Step 4: Final ViewModel

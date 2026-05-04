@@ -27,7 +27,7 @@ namespace EBookStore.Web.Models
         public string? GeneratedHtmlUrl { get; set; }
 
         public string? Version { get; set; }
-        public DateTime CreateDate { get; set; } = DateTime.Now;
+        public DateTime? CreateDate { get; set; } = DateTime.Now;
 
         public virtual List<CreateFactBookDetails> CreateFactBookDetails { get; set; }
                 = new List<CreateFactBookDetails>();
