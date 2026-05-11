@@ -78,7 +78,6 @@ builder.Services.AddCors(options =>
         .AllowCredentials();
     });
 });
-
 //builder.Services.AddCors(options =>
 //{
 //    options.AddPolicy("ReactApp", policy =>
