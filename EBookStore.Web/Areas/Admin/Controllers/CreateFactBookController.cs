@@ -14,17 +14,20 @@ namespace EBookStore.Web.Areas.Admin.Controllers
         private readonly IBookService _bookService;
         private readonly IBookTemplateService _templateService;
         private readonly IHttpContextAccessor _httpContextAccessor;
+        private readonly IFactbookPdfV1JobService _factbookPdfV1JobService;
 
         public CreateFactBookController(
             ICreateFactBookService service,
             IBookService bookService,
             IBookTemplateService templateService,
-            IHttpContextAccessor httpContextAccessor)
+            IHttpContextAccessor httpContextAccessor,
+            IFactbookPdfV1JobService factbookPdfV1JobService)
         {
             _service = service;
             _bookService = bookService;
             _templateService = templateService;
             _httpContextAccessor = httpContextAccessor;
+            _factbookPdfV1JobService = factbookPdfV1JobService;
         }
 
         public async Task<IActionResult> Index(int? stateId, int? districtId, int page = 1)
@@ -153,9 +156,7 @@ namespace EBookStore.Web.Areas.Admin.Controllers
                     {
                         var json = ReadExcelAsJson(path);
 
-                        detail.UploadExcelData = json.Length > 10000
-                            ? json.Substring(0, 10000)
-                            : json;
+                        detail.UploadExcelData = json;
                     }
                     else
                         detail.UploadTextData = "Invalid or corrupted Excel file";
@@ -209,22 +210,122 @@ namespace EBookStore.Web.Areas.Admin.Controllers
                 var rows = range.RowsUsed().ToList();
                 if (!rows.Any()) continue;
 
-                var headers = rows.First().Cells().Select(c => c.Value.ToString()).ToList();
+                var headerRowIndex = FindFactbookHeaderRow(rows);
+                var headerRows = GetFactbookHeaderRows(rows, headerRowIndex);
+                var headers = BuildFactbookHeaders(headerRows, range.ColumnCount());
+                var data = new List<Dictionary<string, object>>();
 
-                foreach (var row in rows.Skip(1))
+                foreach (var row in rows.Skip(headerRowIndex + headerRows.Count))
                 {
                     var dict = new Dictionary<string, object>();
 
                     for (int i = 0; i < headers.Count; i++)
                     {
-                        dict[headers[i]] = row.Cell(i + 1).Value.ToString();
+                        dict[headers[i]] = row.Cell(i + 1).GetFormattedString();
                     }
 
-                    result.Add(dict);
+                    data.Add(dict);
+                }
+
+                result.Add(new
+                {
+                    name = sheet.Name,
+                    data
+                });
+            }
+
+            return Newtonsoft.Json.JsonConvert.SerializeObject(new
+            {
+                worksheets = result
+            });
+        }
+
+        private static int FindFactbookHeaderRow(List<ClosedXML.Excel.IXLRangeRow> rows)
+        {
+            var scanCount = Math.Min(rows.Count, 8);
+            var bestIndex = 0;
+            var bestScore = -1;
+
+            for (var i = 0; i < scanCount; i++)
+            {
+                var values = rows[i].Cells().Select(c => c.GetString().Trim()).ToList();
+                var score = values.Count(x => !string.IsNullOrWhiteSpace(x));
+                if (values.Take(4).Any(x => MatchesFactbookHeaderSeed(x)))
+                    score += 100;
+
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    bestIndex = i;
                 }
             }
 
-            return Newtonsoft.Json.JsonConvert.SerializeObject(result);
+            return bestIndex;
+        }
+
+        private static List<ClosedXML.Excel.IXLRangeRow> GetFactbookHeaderRows(List<ClosedXML.Excel.IXLRangeRow> rows, int headerRowIndex)
+        {
+            var headerRows = new List<ClosedXML.Excel.IXLRangeRow> { rows[headerRowIndex] };
+            for (var i = headerRowIndex + 1; i < Math.Min(rows.Count, headerRowIndex + 3); i++)
+            {
+                var firstFour = rows[i].Cells().Take(4).Select(c => c.GetString().Trim()).ToList();
+                var hasLeadingData = firstFour.Any(x => !string.IsNullOrWhiteSpace(x));
+                var hasSubHeaders = rows[i].Cells().Skip(4).Any(c => !string.IsNullOrWhiteSpace(c.GetString()));
+                if (!hasLeadingData && hasSubHeaders)
+                    headerRows.Add(rows[i]);
+                else
+                    break;
+            }
+
+            return headerRows;
+        }
+
+        private static List<string> BuildFactbookHeaders(List<ClosedXML.Excel.IXLRangeRow> headerRows, int columnCount)
+        {
+            var headers = new List<string>();
+            var previousByLevel = new string[headerRows.Count];
+
+            for (var col = 1; col <= columnCount; col++)
+            {
+                var parts = new List<string>();
+                for (var level = 0; level < headerRows.Count; level++)
+                {
+                    var value = headerRows[level].Cell(col).GetString().Trim();
+                    if (!string.IsNullOrWhiteSpace(value))
+                        previousByLevel[level] = value;
+                    else if (level == 0 && !string.IsNullOrWhiteSpace(previousByLevel[level]) && col > 4)
+                        value = previousByLevel[level];
+
+                    if (!string.IsNullOrWhiteSpace(value) && !parts.Contains(value, StringComparer.OrdinalIgnoreCase))
+                        parts.Add(value);
+                }
+
+                var header = parts.Count == 0 ? $"Column{col}" : string.Join(" - ", parts);
+                header = MakeUniqueFactbookHeader(headers, header);
+                headers.Add(header);
+            }
+
+            return headers;
+        }
+
+        private static string MakeUniqueFactbookHeader(List<string> headers, string header)
+        {
+            if (!headers.Contains(header, StringComparer.OrdinalIgnoreCase))
+                return header;
+
+            var index = 2;
+            while (headers.Contains($"{header}_{index}", StringComparer.OrdinalIgnoreCase))
+                index++;
+
+            return $"{header}_{index}";
+        }
+
+        private static bool MatchesFactbookHeaderSeed(string value)
+        {
+            return value.Equals("State", StringComparison.OrdinalIgnoreCase) ||
+                   value.Equals("States", StringComparison.OrdinalIgnoreCase) ||
+                   value.Equals("District", StringComparison.OrdinalIgnoreCase) ||
+                   value.Equals("Districts", StringComparison.OrdinalIgnoreCase);
         }
 
         //public string ReadExcelAsJson(string filePath)
@@ -395,6 +496,8 @@ namespace EBookStore.Web.Areas.Admin.Controllers
                         var detail = new CreateFactBookDetails
                         {
                             FactbookId = model.Id,
+                            FolderName = Path.GetFileNameWithoutExtension(file.FileName),
+                            Sub_Content = Path.GetFileNameWithoutExtension(file.FileName),
                             UploadFileName = file.FileName,
                             UploadExcelUrl = fileUrl
                         };
@@ -528,6 +631,51 @@ namespace EBookStore.Web.Areas.Admin.Controllers
             };
 
             return View("Factbook", vm);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> StartFactbookPdfV1(int factbookId)
+        {
+            try
+            {
+                if (factbookId <= 0)
+                    return Json(new { success = false, message = "Factbook is required." });
+
+                var job = await _factbookPdfV1JobService.StartAsync(factbookId);
+
+                return Json(new
+                {
+                    success = true,
+                    factbookId = job.FactbookId,
+                    jobId = job.Id,
+                    status = job.Status,
+                    message = "FactBook V1 PDF generation started."
+                });
+            }
+            catch (Exception ex)
+            {
+                return Json(new { success = false, message = ex.Message });
+            }
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetFactbookPdfV1JobStatus(int jobId)
+        {
+            var status = await _factbookPdfV1JobService.GetStatusAsync(jobId);
+            if (status == null)
+                return Json(new { success = false, message = "Job not found." });
+
+            return Json(new { success = true, job = status });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> DownloadFactbookPdfV1(int jobId)
+        {
+            var status = await _factbookPdfV1JobService.GetStatusAsync(jobId);
+            if (status == null || string.IsNullOrWhiteSpace(status.OutputFilePath))
+                return NotFound("Generated PDF not found.");
+
+            return Redirect(status.OutputFilePath);
         }
     }
 }

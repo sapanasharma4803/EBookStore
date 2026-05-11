@@ -31,6 +31,13 @@ namespace EBookStore.Web.Data
         public DbSet<CreateFactBook> CreateFactBooks { get; set; }
         public DbSet<CreateFactBookDetails> CreateFactBookDetails { get; set; }
         public DbSet<BookContentMatrix> BookContentMatrices { get; set; }
+        public DbSet<PdfRenderBlock> PdfRenderBlocks { get; set; }
+        public DbSet<PdfTableColumn> PdfTableColumns { get; set; }
+        public DbSet<PdfChartConfig> PdfChartConfigs { get; set; }
+        public DbSet<PdfPageLayoutRule> PdfPageLayoutRules { get; set; }
+        public DbSet<PdfThemeConfig> PdfThemeConfigs { get; set; }
+        public DbSet<BookGenerationJob> BookGenerationJobs { get; set; }
+        public DbSet<BookGenerationLog> BookGenerationLogs { get; set; }
 
         // Customer Related
         public DbSet<Customer> Customers { get; set; }
@@ -159,6 +166,20 @@ namespace EBookStore.Web.Data
                       .WithMany()
                       .HasForeignKey(e => e.TemplateFormatId)
                       .OnDelete(DeleteBehavior.Restrict);
+            });
+
+            modelBuilder.Entity<CreateFactBookDetails>(entity =>
+            {
+                entity.ToTable("createfactbookdetails");
+
+                entity.Property(e => e.UploadExcelData)
+                      .HasColumnType("longtext");
+
+                entity.Property(e => e.UploadTextData)
+                      .HasColumnType("longtext");
+
+                entity.Property(e => e.UploadImageData)
+                      .HasColumnType("longtext");
             });
 
             // Customers

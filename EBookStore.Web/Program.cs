@@ -12,6 +12,8 @@ using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using Serilog;
 using Serilog.Events;
+using Microsoft.AspNetCore.Http.Features;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -50,7 +52,15 @@ builder.Host.UseSerilog();
 var connectionstring = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<MyDBContext>(options =>
 {
-    options.UseMySql(connectionstring, ServerVersion.AutoDetect(connectionstring));
+    options.UseMySql(connectionstring, new MySqlServerVersion(new Version(8, 0, 36)));
+});
+builder.Services.Configure<FormOptions>(options =>
+{
+    options.MultipartBodyLengthLimit = 104857600; // 100 MB
+});
+builder.WebHost.ConfigureKestrel(serverOptions =>
+{
+    serverOptions.Limits.MaxRequestBodySize = 104857600; // 100 MB
 });
 
 // ===== CORS Configuration =====
@@ -124,13 +134,13 @@ builder.Services.AddScoped<ISupportService, SupportService>();
 builder.Services.AddScoped<ICountryService, CountryService>();
 builder.Services.AddScoped<IStateService, StateService>();
 builder.Services.AddScoped<IRoleService, RoleService>();
-builder.Services.AddScoped <ICustomerService, CustomerService>();
-builder.Services.AddScoped <IOrderService, OrderService>();
-builder.Services.AddScoped <IMessageTemplateService,MessageTemplateService>();
-builder.Services.AddScoped <ISocialLinkService, SocialLinkService>();
-builder.Services.AddScoped <IBulkOrderService, BulkOrderService>();
-builder.Services.AddScoped <IAuthorService, AuthorService>();
-builder.Services.AddScoped <IWebsiteSettingService, WebsiteSettingService>();
+builder.Services.AddScoped<ICustomerService, CustomerService>();
+builder.Services.AddScoped<IOrderService, OrderService>();
+builder.Services.AddScoped<IMessageTemplateService, MessageTemplateService>();
+builder.Services.AddScoped<ISocialLinkService, SocialLinkService>();
+builder.Services.AddScoped<IBulkOrderService, BulkOrderService>();
+builder.Services.AddScoped<IAuthorService, AuthorService>();
+builder.Services.AddScoped<IWebsiteSettingService, WebsiteSettingService>();
 
 builder.Services.AddScoped<ICmsPageService, CmsPageService>();
 builder.Services.AddScoped<ICmsVideoService, CmsVideoService>();
@@ -147,6 +157,10 @@ builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IBookService, BookService>();
 builder.Services.AddScoped<IBookTemplateService, BookTemplateService>();
 builder.Services.AddScoped<ICreateFactBookService, CreateFactBookService>();
+builder.Services.AddSingleton<FactbookPdfV1Queue>();
+builder.Services.AddScoped<IFactbookPdfV1JobService, FactbookPdfV1JobService>();
+builder.Services.AddScoped<FactbookPdfV1Generator>();
+builder.Services.AddHostedService<FactbookPdfV1BackgroundService>();
 builder.Services.AddScoped<IPaymentService, CcAvenuePaymentService>();
 builder.Services.AddScoped<EmailService>();
 

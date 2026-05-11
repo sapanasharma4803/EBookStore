@@ -131,6 +131,13 @@
                                                         Create FactBook
                                                     </a>
                                                 </li>
+                                                <li>
+                                                    <a class="dropdown-item"
+                                                       href="javascript:void(0)"
+                                                       onclick="createPDFFactBookV1('@item.Id')">
+                                                        Create FactBook V1
+                                                    </a>
+                                                </li>
                                             </ul>
                                         </div>
                                     </td>
@@ -278,6 +285,69 @@
             // Hide loader after delay
             setTimeout(() => {
                 toggleSpinner(false);
+            }, 3000);
+        }
+
+        function createPDFFactBookV1(factbookId) {
+            if (!factbookId) {
+                alert("Please select FactBook");
+                return;
+            }
+
+            toggleSpinner(true);
+
+            $.ajax({
+                url: '/Admin/CreateFactBook/StartFactbookPdfV1',
+                type: 'POST',
+                data: { factbookId },
+                success: function (res) {
+                    if (!res.success) {
+                        toggleSpinner(false);
+                        showToast(res.message || 'Unable to start PDF generation', false);
+                        return;
+                    }
+
+                    showToast('FactBook V1 PDF generation started', true);
+                    pollFactbookPdfV1(res.jobId);
+                },
+                error: function () {
+                    toggleSpinner(false);
+                    showToast('Server error while starting FactBook V1 PDF', false);
+                }
+            });
+        }
+
+        function pollFactbookPdfV1(jobId) {
+            const timer = setInterval(function () {
+                $.get('/Admin/CreateFactBook/GetFactbookPdfV1JobStatus', { jobId }, function (res) {
+                    if (!res.success) {
+                        clearInterval(timer);
+                        toggleSpinner(false);
+                        showToast(res.message || 'Unable to read PDF job status', false);
+                        return;
+                    }
+
+                    const job = res.job;
+                    if (job.status === 'Completed' || job.status === 'CompletedWithWarnings') {
+                        clearInterval(timer);
+                        toggleSpinner(false);
+                        const label = job.status === 'CompletedWithWarnings'
+                            ? 'PDF completed with warnings'
+                            : 'PDF completed';
+                        showToast(label, true);
+                        window.open(`/Admin/CreateFactBook/DownloadFactbookPdfV1?jobId=${jobId}`, '_blank');
+                    }
+
+                    if (job.status === 'Failed') {
+                        clearInterval(timer);
+                        toggleSpinner(false);
+                        showToast(job.errorMessage || 'FactBook V1 PDF failed', false);
+                    }
+                }).fail(function () {
+                    clearInterval(timer);
+                    toggleSpinner(false);
+                    showToast('Server error while checking PDF status', false);
+                });
             }, 3000);
         }
     </script>
