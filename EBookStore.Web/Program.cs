@@ -70,6 +70,12 @@ builder.Services.AddCors(options =>
     options.AddPolicy("ReactApp", policy =>
     {
         policy.WithOrigins(
+            "http://localhost:5178",
+            "http://localhost:5177",
+            "http://localhost:5176",
+            "http://localhost:5175",
+            "http://localhost:5174",
+            "http://localhost:5173",
             "http://ebookapp.cloudpulsetech.in",
             "https://ebookapp.cloudpulsetech.in"
         )
@@ -141,6 +147,7 @@ builder.Services.AddScoped<IAdminUserService, AdminUserService>();
 builder.Services.AddScoped<IBookService, BookService>();
 builder.Services.AddScoped<IBookTemplateService, BookTemplateService>();
 builder.Services.AddScoped<ICreateFactBookService, CreateFactBookService>();
+builder.Services.AddScoped<IPaymentService, CcAvenuePaymentService>();
 builder.Services.AddScoped<EmailService>();
 
 builder.Services.Configure<EncryptionSettings>(
@@ -305,9 +312,29 @@ app.UseRouting();
 
 //app.UseCors("AllowAll"); // Apply the CORS policy Just After Routing
 app.UseCors("ReactApp");
+app.Use(async (context, next) =>
+{
+    if (HttpMethods.IsOptions(context.Request.Method))
+    {
+        context.Response.StatusCode = StatusCodes.Status204NoContent;
+        await context.Response.CompleteAsync();
+        return;
+    }
+
+    await next();
+});
+
 
 app.UseSession(); // Enables session management
-app.UseMiddleware<AreaAdminSessionMiddleware>();  // Admin Area Login Middleware
+app.UseWhen(
+    context => !context.Request.Path.StartsWithSegments("/api"),
+    appBuilder =>
+    {
+        appBuilder.UseMiddleware<AreaAdminSessionMiddleware>();
+    });
+
+
+//app.UseMiddleware<AreaAdminSessionMiddleware>();  // Admin Area Login Middleware
 
 app.UseAuthentication();  // FOr JWT
 app.UseAuthorization();

@@ -6,6 +6,7 @@ using EBookStore.Web.Service.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 
 [Authorize]
@@ -181,7 +182,11 @@ public class CustomerProfileController : ControllerBase
             return BadRequest("Password must be at least 8 characters long");
 
         // 2️⃣ Extract user safely
-        var userIdClaim = User.FindFirst("UserId")?.Value;
+        //var userIdClaim = User.FindFirst("UserId")?.Value;
+        var userIdClaim =
+    User.FindFirst(JwtRegisteredClaimNames.Sub)?.Value
+    ?? User.FindFirst(ClaimTypes.NameIdentifier)?.Value
+    ?? User.FindFirst("sub")?.Value;
         if (string.IsNullOrEmpty(userIdClaim))
             return Unauthorized();
 
